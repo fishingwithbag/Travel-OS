@@ -4,15 +4,22 @@
 
 ## Unreleased
 
+### 2026-12-27 候選版
+
+- 更新 Vite、websocket-driver 及 websocket-extensions，修正依賴稽核失敗。固定 Rules 生成檔使用 LF，避免 Windows 新簽出時出現誤報。
+- 修正首頁「新增地點」無反應。剛登入且尚無旅程的旅伴也能複製 UID，供旅程擁有者授權。
+- 切換或登出時，使舊的讀寫及登入結果失效，清除前一個帳號的驗證摘要。新增兩個 Emulator 專案的往返測試與多人群組移轉衝突測試。
+- Google 錯誤提示只保留可識別的標準碼及手動操作指引。獨立驗收站仍遭拒絕，尚未完成線上搜尋與估算驗收。
+
 ### Added
 
 - 正式接入完整不可變旅程版本及原子清除上一版，阻止局部刪除群組造成孤立行程／停車參照。舊旅程由 owner 下載完整備份並預覽後確認遷移；失敗原子保留舊資料，支援還原為新旅程。設定精靈診斷檢查目前 Rules 格式。
 
-- UID 成員管理、editor／viewer 角色、旅程即時訂閱、撤權清除與離線狀態；登入同一 Firebase 專案的個別帳號可共用旅程，真實 Spark 瀏覽器驗收仍待完成。
+- UID 成員管理、editor／viewer 角色、旅程即時訂閱、撤權清除與離線狀態。同一 Firebase 專案的不同帳號可共用旅程。
 - 旅程專屬景點庫、地區／類別／子類別搜尋、收藏／取消收藏及加入每日行程。
 - 任意群組的租車預訂與獨立取還車安排；住宿預訂、房型／人數、入住／退房安排。
 - 獨立費用 CRUD、付款人、分類與人數分攤，餘額按整數最小單位列出，不混加幣別。
-- 雲端備份可逐趟還原為新 ID，由目前帳號擁有；不覆蓋既有旅程或匯入來源 membership。真實 Spark 驗收仍待完成。
+- 雲端備份可逐趟還原為新 ID，由目前帳號擁有。保留既有旅程，略過來源 membership。
 - 每日行程加入「下一個安排」摘要，直接顯示備註、主要／備用停車場及各自的 Google Maps 導航；完整時間軸也顯示這些資訊。
 - 行程可選填目的地 Google Maps 連結與停車資訊。沒有連結時以地址或名稱搜尋；地圖外部導航不需 API Key。
 - 選配 Google Places 站內搜尋與 Routes 交通時間／距離估算；共用受限瀏覽器 Key，失敗時保留手動資料與外部導航。
@@ -35,8 +42,8 @@
 - Firebase 設定精靈不再假設 `firebaseConfig` 一定包含 `databaseURL`。使用者可從 Realtime Database「資料」頁籤另外複製資料庫網址，Travel OS 會自動合併並驗證；Firebase 操作路徑同步改為繁體中文介面名稱。
 - 瀏覽器本機資料改依部署路徑隔離。同一個 `username.github.io` 底下的不同 Travel OS repository，不再共用 IndexedDB 旅程、Firebase 設定、onboarding 狀態或主題。舊版未分路徑的共用資料不自動搬移，避免再次跨 repository 混用。
 - 設定精靈六段式流程：網站 → Firebase → Google 地圖 → 登入 → 驗證 → 完成；Step 3 保留免 Key 外部導航，也可設定 Places／Routes 使用的受限 Browser Key。
-- Firebase 精靈明確要求 Spark、Email/Password、Realtime Database Locked mode 與 Travel OS Rules，並提供 Rules 一鍵複製與 `firebaseConfig` 解析預覽。
-- Google Maps 外部 URL 不需要 API Key；站內 Places／Routes 需要另一個 Google Cloud 專案、對應 API、網站/API 限制及 Google 要求的計費設定，不可對 Firebase Spark 專案連結帳單。
+- Firebase 精靈引導建立者設定 Email/Password、Realtime Database Locked mode 與 Travel OS Rules，提供 Rules 複製與 `firebaseConfig` 解析預覽。
+- Google Maps 外部 URL 免 Key。站內 Places／Routes 可沿用建立者已啟用對應服務的專案，由建立者管理網站和 API 限制及計費。
 - Self-host 第一次使用改以 Firebase 雲端同步為 onboarding 主流程，本機 IndexedDB 保留為 Demo／離線／fallback。
 - Step 5 在使用者自己的 UID 範圍測試 Firebase 寫入、讀取與刪除；成功後才記住公開 Web config。Firebase Auth 改為僅記憶體登入。
 - 密碼與 Server Key 永不保存。選配 Browser Key 預設只留在記憶體，使用者可明確選擇記住此裝置，並必須設定網站與 API 限制。

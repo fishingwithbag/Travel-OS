@@ -6,7 +6,7 @@
 
 ## 測試環境
 
-- Firebase 專案：`travel-os-first-run-test`
+- Firebase 專案由建立者提供
 - 身分：Firebase Authentication owner 測試使用者
 - 網站：本機候選版 `http://127.0.0.1:5182/`
 - 備份：`travel-os-private-2026-10-22.json`，只含合成驗收旅程

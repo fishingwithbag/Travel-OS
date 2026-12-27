@@ -15,13 +15,13 @@
 
 目前 Key 僅允許本機來源與指定 Repo 路徑，且保留 Maps JavaScript API、Places API (New)、Routes API 三項 API 限制。[Google 官方安全文件](https://developers.google.com/maps/api-security-best-practices#restricting-api-keys)明確提醒，多數瀏覽器會移除跨來源 `Referer` 的路徑，完整路徑限制需謹慎使用。
 
-因此，Repo 路徑限制是本次待驗證的原因假設。帳號持有人已明確拒絕擴大至整個 hostname；已取消修改並重新讀取控制台確認較廣範圍未保存。保留現有來源與三項 API 限制，後續改評估獨立 hostname 的隔離方案。Google 成功驗收仍未通過，不能因官方說明而把原因假設當作已證實。
+Repo 路徑限制仍是待查的假設。帳號持有人已拒絕擴大至整個 hostname，取消修改後重新讀取控制台，確認原有網站與三項 API 限制均保留。
 
 Step 3 與公開 Google 指南已補上協定／hostname 範例、路徑限制的陷阱、同 hostname 的涵蓋範圍及獨立來源／專用 Key 的隔離選項；Step 1、2 未變更。這些說明不把 SDK 載入成功當作搜尋／估算完成。
 
 ## 仍待驗證
 
-- 選定獨立 hostname 的隔離方案後，驗證 Places 選取與 Routes 真實成功；不擴大現有 hostname 範圍。
+- 2026-12-27 [複測](VERIFICATION_2026-12-27.zh-TW.md)取得 Routes 的 `PERMISSION_DENIED`。維持目前 Pages 和授權範圍，先核對失敗回應的原因，再驗證 Places 選取與 Routes 開車、步行。
 - 獨立登入及前次自建／還原旅程讀回已通過，見[雲端讀回報告](VERIFICATION_CLOUD_READBACK_2026-11-09.zh-TW.md)。
 - 第二專案切換、跨裝置、正式站完整離線及最終發布門檻仍依[發布清單](RELEASE_ACCEPTANCE.zh-TW.md)保留，不因部署成功而勾選完成。
 

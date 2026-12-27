@@ -29,4 +29,4 @@
 
 帳號持有人明確拒絕擴大到整個 hostname。已取消未儲存的修改，重新讀取 Cloud Console，確認仍只有既有兩個本機來源與兩個指定 Repo 路徑；沒有加入 hostname 萬用範圍，三項 API 限制維持。
 
-Google 在目前來源設定下的成功驗收仍未通過。後續應準備獨立 hostname 的隔離方案，再依確認後的精確來源驗證，不能把被拒絕的擴大範圍當成既有授權。真實跨專案切換、跨裝置與正式站完整離線等門檻仍見[發布清單](RELEASE_ACCEPTANCE.zh-TW.md)。
+2026-12-27 [複測](VERIFICATION_2026-12-27.zh-TW.md)仍未通過 Google 成功驗收。沿用現有平台與授權範圍，先查明服務端拒絕原因。跨專案切換、跨裝置與正式站離線驗收見[發布清單](RELEASE_ACCEPTANCE.zh-TW.md)。

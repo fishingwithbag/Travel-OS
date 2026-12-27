@@ -17,4 +17,4 @@
 
 Firebase 的 `.validate` 不會驗證已刪除資料，單靠子節點驗證無法保護未變動的兄弟參照。正式 Rules 現以全新版本路徑重驗整份資料，並拒絕修改已發布版本；新 head、完整版本與清除舊版本必須原子完成。這取代早期僅有恢復預覽的限制。參考 [Firebase 官方 Rules 條件文件](https://firebase.google.com/docs/database/security/rules-conditions)。
 
-正式 Rules 與多 SDK Emulator 已驗證；本機隔離瀏覽器完成遷移與保存。真實多帳號、Spark 與發布驗收仍需繼續處理。
+[2026-12-27 回歸](VERIFICATION_2026-12-27.zh-TW.md)涵蓋本機取消／確認復原、兩組移至一組再改為共用、停服重整讀回及 Emulator 同時編輯衝突。仍需在實際雲端用合成旅程驗證移轉與重登，請勿為測試而破壞正式資料。

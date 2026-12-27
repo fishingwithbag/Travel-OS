@@ -4,7 +4,7 @@
 
 ## 環境與範圍
 
-使用者在 `travel-os-first-run-test` 建立 editor／viewer 測試使用者，另有既有 owner。Console 顯示此專案為 Blaze／免費試用；本輪未變更方案。不能將此結果記為獨立 Spark 專案驗收。
+建立者在測試專案建立 editor／viewer 測試使用者，另有既有 owner。Console 顯示此專案為 Blaze／免費試用；本輪未變更方案。不能將此結果記為獨立 Spark 專案驗收。
 
 只分享既有的合成驗收旅程；owner 的其他四趟旅程未分享。沒有把密碼、Web config、真實 Email 或測試 UID 寫入本報告。
 

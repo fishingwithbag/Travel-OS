@@ -10,6 +10,13 @@ Google Cloud 免費試用有期限，不能當成永久零費用保證。不願�
 
 建立者在所選 Google Cloud project 啟用三項 API 後，建立 Browser Key，網站限制只允許自己的 GitHub Pages／自訂網域，API 限制只允許 Maps JavaScript API、Places API (New) 與 Routes API。Browser Key 可以在瀏覽器中被看見，不能當成私密憑證；限制與 quota 是必要防護，預算通知不會自動停止用量。Travel OS 不接收 Server Key、service account 或私鑰。
 
-網站限制須先由建立者確認涵蓋範圍。例如 `https://你的帳號.github.io/*` 會涵蓋該 hostname 下其他 Repo 網站，只有同意這個共用範圍時才採用；若不允許共用，應使用 Travel OS 專屬 hostname 與專用 Key。[Google 官方文件](https://developers.google.com/maps/api-security-best-practices#restricting-api-keys)提醒，多數瀏覽器會從跨站請求的 `Referer` 移除路徑，只有 Repo 路徑的設定可能造成 SDK 載入後搜尋／估算仍遭拒絕，不能將 `/Repo/*` 當成可靠的隔離邊界。不要把擴大 hostname 範圍或取消所有網站限制當作未經同意的修正。
+先確認你願意授權哪些網站。`https://你的帳號.github.io/*` 會涵蓋該主機名稱下的所有網站。[Google 的金鑰限制說明](https://developers.google.com/maps/api-security-best-practices#restricting-api-keys)提醒，多數瀏覽器會從跨站請求的 `Referer` 移除路徑。只允許特定 repository 路徑時，SDK 載入後仍可能無法搜尋或估算。排查期間保留現有網站和 API 限制，先核對這次請求的原因。
 
-驗證時先在「新增景點」實際搜尋並選取，再安排兩個非航班／交通站點，按「估算剩餘路段」。SDK 載入成功不等於 Places 與 Routes 都成功；兩項都成功才算站內 Google 功能通過。API 未啟用、Key 限制錯誤、額度或網路失敗時，應顯示具體錯誤並保留手動資料。
+## 驗證與排錯
+
+1. 在部署好的網站按「新增地點」，展開「用 Google 搜尋地點（選用）」，按「啟用地點搜尋」。搜尋並選取地點，確認預覽顯示地址與座標。按「使用此地點連結」，另填名稱並保存。
+2. 在同一天安排兩個景點，讓路段的手動時間保持空白。展開「站內路程與時間估算」，按「估算剩餘路段」。分別測試開車和步行，核對時間與距離。手動填入的 0 分鐘也會優先採用。
+3. 若出現 `PERMISSION_DENIED`，請建立者核對部署的專案、啟用的服務、網站與 API 限制及計費狀態。若出現 `RESOURCE_EXHAUSTED` 或 `OVER_QUERY_LIMIT`，先檢查配額和用量。無詳細錯誤時，保留草稿並用手動方式完成行程。請勿持續重試。
+4. 仍不清楚原因時，建立者可在瀏覽器開發人員工具的 Network 中選擇失敗請求，查看 Status 和 Response 內的 `error.details[].reason`（若有）。回報只需操作、HTTP 狀態與遮敏後的原因碼。請勿公開 HAR、完整網址、回應全文、金鑰或登入資訊。
+
+[Maps JavaScript API 錯誤物件](https://developers.google.com/maps/documentation/javascript/reference/errors)可提供標準碼。[Places 搜尋元件](https://developers.google.com/maps/documentation/javascript/reference/places-widget)的 `gmp-error` 事件可能沒有具體原因。可對照[Google Maps 平台指標](https://developers.google.com/maps/reporting-and-monitoring/reporting)的錯誤趨勢，單一請求的原因仍需由該次回應確認。

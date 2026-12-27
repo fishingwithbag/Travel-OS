@@ -8,12 +8,13 @@
 
 ## 1. 建立 Firebase 專案
 
+若已有自己管理的 Firebase 專案，可沿用並逐項核對以下設定，無須重建帳號或資料庫。先確認 Travel OS 使用的資料庫及 Rules 範圍，避免影響其他應用程式。
+
 1. 開啟 [Firebase 控制台](https://console.firebase.google.com/)。
 2. 按 **建立專案**。
 3. 專案名稱可填 `My Travel OS`。
 4. 若看到「Firebase 專案的 AI 輔助功能」，關閉 **啟用 Gemini in Firebase**，按「繼續」。下一頁關閉 **啟用這項專案的 Google Analytics 功能**，再按「建立專案」。這兩項都不是 Travel OS 必要功能。
 5. 建立完成後會進入 **專案總覽**。
-6. 若已有自己管理的 Blaze／免費試用專案，可以沿用。專案方案與服務設定由網站建立者決定；不需為每位旅伴建立另一個專案。
 
 官方說明：[Firebase pricing plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
 
@@ -103,7 +104,7 @@ Firebase 官方說，Realtime Database URL 可以直接在 Firebase 控制台的
 
 鎖定模式目前會拒絕所有網頁端讀寫，所以要換成 Travel OS 的 Rules。
 
-最簡單的方法：
+以下操作會取代選定資料庫的整份 Rules。先核對專案 ID 和資料庫網址，備份原規則。若資料庫與其他應用程式共用，請先確認既有存取需求，避免直接覆蓋。
 
 1. 回 Travel OS 設定精靈的 Firebase 頁。
 2. 按 **複製 Travel OS Rules**。
@@ -176,12 +177,9 @@ const firebaseConfig = {
 2. 開啟設定精靈 → **Firebase**。
 3. 找到 **把剛才複製的完整 firebaseConfig 貼在這裡**，貼上整段 `const firebaseConfig = { ... };`。
 4. 找到下面的 **Realtime Database URL** 欄位，貼上第 6 節從 Realtime Database →「資料」頁籤複製的 HTTPS 網址。
-5. 按 **下一步**。
-6. Travel OS 會把兩份設定自動合併，並顯示已辨識的：
-   - Project ID
-   - Auth Domain
-   - Realtime Database URL
-7. 如果這三項正確，再繼續 Google Maps 設定。
+5. Travel OS 會自動合併兩份設定。在「Firebase Web config 已辨識」預覽核對 Project ID、Auth Domain 與 Realtime Database URL，再按 **下一步**。若找不到完整 config，可清空貼上欄位，展開逐欄輸入。
+6. Step 3 的站內 Google 搜尋和估算可略過。Step 4 使用第 4 節建立的帳密，Step 5 按「開始驗證」。
+7. Step 6 顯示「雲端同步已啟用」後，按「匯出網站連線設定」，依[網站連線發布指南](SITE_CONNECTION.zh-TW.md)重新部署，讓旅伴直接登入。
 
 ## 10. 常見錯誤
 
@@ -192,4 +190,4 @@ const firebaseConfig = {
 - **舊旅程需要升級**：由擁有者在旅程上方下載備份、預覽修復並確認升級；請閱讀[升級與回復指南](STORAGE_MIGRATION.zh-TW.md)。
 - **看到 Blaze / Billing**：這是網站建立者管理的專案方案，不是每位旅伴的方案。若沿用已設定的 Blaze／免費試用專案，可繼續驗證；請由建立者核對專案 ID 與服務設定。
 
-完成這一頁後，可閱讀 [Google Maps 導航說明](GOOGLE_CLOUD_SETUP.zh-TW.md)；目前不需另外設定 Google Cloud。
+外部導航無須額外設定。若要啟用站內搜尋與交通估算，請閱讀 [Google Maps 導航說明](GOOGLE_CLOUD_SETUP.zh-TW.md)。
