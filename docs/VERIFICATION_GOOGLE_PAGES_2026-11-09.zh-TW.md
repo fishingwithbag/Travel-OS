@@ -21,7 +21,7 @@ Step 3 與公開 Google 指南已補上協定／hostname 範例、路徑限制�
 
 ## 仍待驗證
 
-- 2026-12-27 [複測](VERIFICATION_2026-12-27.zh-TW.md)取得 Routes 的 `PERMISSION_DENIED`。維持目前 Pages 和授權範圍，先核對失敗回應的原因，再驗證 Places 選取與 Routes 開車、步行。
+- 2026-12-27 [複測](VERIFICATION_2026-12-27.zh-TW.md)確認 Routes 回傳 HTTP 403、`PERMISSION_DENIED`，原因碼 `ACCESS_DENIED` 僅指出服務名稱。既有授權範圍維持不變，仍需確認具體拒絕條件並重測地點選取、開車和步行。
 - 獨立登入及前次自建／還原旅程讀回已通過，見[雲端讀回報告](VERIFICATION_CLOUD_READBACK_2026-11-09.zh-TW.md)。
 - 第二專案切換、跨裝置、正式站完整離線及最終發布門檻仍依[發布清單](RELEASE_ACCEPTANCE.zh-TW.md)保留，不因部署成功而勾選完成。
 

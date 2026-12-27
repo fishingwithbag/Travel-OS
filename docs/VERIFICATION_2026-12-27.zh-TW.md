@@ -1,11 +1,11 @@
-# 2026-12-27 發布候選版驗收
+# 2026-12-27 至 12-28 發布候選版驗收
 
 **暫緩正式發布。** 依賴稽核已恢復。獨立 Pages 驗收站的 Google 搜尋和估算仍遭拒絕。下表依[驗收清單](RELEASE_ACCEPTANCE.zh-TW.md)分成九組，分開記錄真實雲端、本機與模擬器的證據。
 
 | 順序 | 本輪結果 | 完成條件與缺口 |
 |---|---|---|
 | 1　依賴稽核 | **候選版通過** | 三個套件更新後，稽核為 0，來源 CI 與驗收站部署均通過。合併前的 main 仍是舊版。 |
-| 2　Google 搜尋與估算 | **阻擋發布** | A13、A14 在 Pages 仍遭拒。需取得服務端原因並修正，再驗證選取、開車、步行與錯誤降級。 |
+| 2　Google 搜尋與估算 | **阻擋發布** | A13、A14 在 Pages 仍遭拒。已確認 Routes 回應為 `ACCESS_DENIED`，尚待定位拒絕條件、修正並驗證地點選取、開車及步行。 |
 | 3　新手部署與旅程 | 部分通過 | A01–A06、A08、A16 已有建立者部署、旅伴登入及本機跨年旅程證據。仍需依更新後的公開指南從乾淨環境走完正式候選版。 |
 | 4　群組移轉與復原 | 本機及 Emulator 通過 | A06、A07、A10–A12 仍需實際雲端合成旅程移轉及重登核對。 |
 | 5　多人協作 | 部分通過 | A07、A10–A12、A15、A18 仍需兩台裝置同時編輯、撤權並核對舊表單和草稿。 |
@@ -21,7 +21,9 @@
 | [依賴修正 `1cdc1b6`](https://github.com/fishingwithbag/Travel-OS/actions/runs/52115611654) | 僅更新鎖定檔中的 Vite 7.3.8、websocket-driver 0.8.3 與 websocket-extensions 0.3.0，保留稽核門檻。 |
 | [錯誤處理 `d3032b7`](https://github.com/fishingwithbag/Travel-OS/actions/runs/52116687010) | Google 相關 27 項測試通過。只顯示已知錯誤碼和固定提示，未知錯誤保留手動操作指引。[首次部署](https://github.com/fishingwithbag/travel-os-onboarding-acceptance-20261106/actions/runs/52116972664)後已重測拒絕情況。 |
 | [候選程式 `7fefb62`](https://github.com/fishingwithbag/Travel-OS/actions/runs/52117789528) | Windows 隔離副本與 GitHub CI 均通過。189 項一般測試、43 項 Rules／SDK Emulator 測試、Rules 產生一致性、建置及依賴稽核。已固定規則檔換行，修復 Windows 新簽出的誤報。 |
-| [獨立 Pages `2462ad4`](https://github.com/fishingwithbag/travel-os-onboarding-acceptance-20261106/actions/runs/52117883412) | 來源與驗收站兩個 repository 的程式、工作流程、規則和鎖定檔一致。線上入口為 `index-COFqTM_z.js`，Service Worker 快取版本為 `5082544aee78ce3e`。 |
+| [獨立 Pages `2462ad4`](https://github.com/fishingwithbag/travel-os-onboarding-acceptance-20261106/actions/runs/52117883412) | 來源與驗收站兩個 repository 的程式、工作流程、規則和鎖定檔一致。當時入口為 `index-COFqTM_z.js`，Service Worker 快取版本為 `5082544aee78ce3e`。 |
+| [估算修正 `8bb46db`](https://github.com/fishingwithbag/Travel-OS/actions/runs/52134744094) | 12 月 28 日的 191 項一般測試、43 項 Rules／SDK Emulator 測試、規則一致性、建置及稽核通過。拒絕存取時不再同時提示逾時與額度。 |
+| [獨立 Pages `a5e99c0`](https://github.com/fishingwithbag/travel-os-onboarding-acceptance-20261106/actions/runs/52134944315) | 同步上述修正及回歸測試。比對 10 個靜態檔案，均與隔離建置一致。入口為 `index-BQ1U5wDy.js`，快取版本為 `a14f333f04c70892`。 |
 
 在未放入個人連線設定的候選副本執行 `npm ci`、`npm run check`、`npm audit --audit-level=high` 及 `npm run test:rules`。本機使用 Node 24 和 Java 21，GitHub Actions 使用 Node 22 和 Java 21。Windows 本機測試另指定 Java 暫存目錄以完成 Emulator 連線。
 
@@ -29,9 +31,13 @@
 
 使用[獨立驗收站](https://fishingwithbag.github.io/travel-os-onboarding-acceptance-20261106/)的本機合成行程。Places 搜尋東京站未出現建議，元件回報拒絕存取，原有景點草稿仍在。更新後首頁的「新增地點」可打開表單，取消後焦點返回原按鈕。Routes 在兩次部署後都顯示 `PERMISSION_DENIED`，估算已停止，原手動行程保留。
 
-控制台先前的一日彙總顯示 Places API (New) 和 Routes API 均有錯誤，回應分組為 4xx。Chrome 的 Network 紀錄確認東京站到上野站這次 `ComputeRoutes` **POST 收到 HTTP 403 Forbidden**。網頁同時顯示 `PERMISSION_DENIED` 並停止批次。這項證據只適用於 Routes，尚未取得這次回應本文的具體原因，也沒有據此判定 Places 的 HTTP 狀態。
+12 月 27 日 23:10:48（台北），Chrome 記錄到 `ComputeRoutes` 的 POST 收到 **HTTP 403 Forbidden**。對應回應的 [RPC 狀態 7](https://docs.cloud.google.com/service-infrastructure/docs/service-control/reference/rpc/google.rpc#code) 為 `PERMISSION_DENIED`。`google.rpc.ErrorInfo` 的原因為 `ACCESS_DENIED`，僅指出服務 `routes.googleapis.com`。回應沒有指明觸發拒絕的限制。Places 沒有同一層級的回應證據，兩項服務需分別驗證。
 
-請求採用 [`strict-origin-when-cross-origin`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy#strict-origin-when-cross-origin)。從 Pages 到 Google 的 HTTPS 跨來源請求按此政策只會提供來源，缺少 repository 路徑。控制台顯示的兩個 Pages 網站限制都包含路徑，因此優先排查[網站限制與實際來源不符](https://developers.google.com/maps/api-security-best-practices#restricting-api-keys)。截圖中的 `Access-Control-Allow-Origin` 是回應標頭，不能用它認定 Google 已接受或拒絕某項金鑰限制。保留原網站、API 限制、瀏覽器政策及計費設定。下一步核對同一筆回應的[原因碼](GOOGLE_CLOUD_SETUP.zh-TW.md#驗證與排錯)。
+已確認 Maps JavaScript API、Routes API 及 Places API (New) 都已啟用。控制台指標顯示預期的瀏覽器金鑰，`ComputeRoutes` 與 `AutocompletePlaces` 都有錯誤。所查的每日及每分鐘配額未見耗盡。這些是專案彙總，無法單獨解釋這次 403。
+
+Chrome 顯示 [`strict-origin-when-cross-origin`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy#strict-origin-when-cross-origin)。跨來源請求按此政策通常只帶來源，可能與含 repository 路徑的[網站限制](https://developers.google.com/maps/api-security-best-practices#restricting-api-keys)不符。`Access-Control-Allow-Origin` 是回應標頭，無法證明實際送出的 `Referer`。目前保留網站、API 限制、瀏覽器政策及計費設定。下一步由服務方依時間和方法核對拒絕條件，參見[驗證與排錯](GOOGLE_CLOUD_SETUP.zh-TW.md#驗證與排錯)。
+
+12 月 28 日以 Chrome 連線到兩個不同連接埠的本機測試服務。使用候選版的估算面板及路線模組，以模擬服務取代 Google SDK。首段成功，第二段回傳 403 後按鈕停用，第三段未送出，第四段的手動 0 分鐘與首段結果均保留。「清除估算」後再按估算，只送出未手填的三段。模擬服務收到的跨來源 `Referer` 只有來源，沒有路徑。這項對照只驗證本機瀏覽器行為，不能據此判定 Google 的拒絕原因。新版部署後未重送相同的 Google 請求。
 
 ## 瀏覽器操作
 
