@@ -30,6 +30,33 @@ it('stops additional requests on service failure and escapes untrusted messages'
   mocks.legs=[leg('a'),leg('b')];mocks.estimate.mockRejectedValue(Object.assign(new Error('<script>'),{stopBatch:true}));ui.render();await click();
   expect(mocks.estimate).toHaveBeenCalledTimes(1);expect(content()).not.toContain('<script>');expect(nodes.get('[role="status"]').textContent).toContain('已停止');
 });
+it('blocks repeat clicks after a service failure until reset, preserving prior and manual results',async()=>{
+  mocks.legs=[leg('a'),leg('b'),leg('c'),leg('d',{transitMinutes:0})];
+  mocks.estimate.mockResolvedValueOnce({distanceMeters:2000,minutes:12})
+    .mockRejectedValueOnce(Object.assign(new Error(),{stopBatch:true}));
+  ui.render();await click();ui.render();await click();
+  expect(mocks.estimate).toHaveBeenCalledTimes(2);
+  expect(nodes.get('[data-travel-calculate]').disabled).toBe(true);
+  expect(nodes.get('[role="status"]').textContent).toContain('清除估算');
+  expect(content()).toMatch(/12 分鐘.*尚未估算.*手動時間：0/);
+  nodes.get('[data-travel-reset]').click();
+  expect(nodes.get('[data-travel-calculate]').disabled).toBe(false);
+  await click();expect(mocks.estimate).toHaveBeenCalledTimes(5);
+  expect(content()).toContain('手動時間：0');
+});
+it('does not carry a stopped batch or a late failure into another day',async()=>{
+  mocks.legs=[leg('a'),leg('b')];
+  const failure=Object.assign(new Error(),{stopBatch:true});
+  let reject;
+  mocks.estimate.mockRejectedValueOnce(failure).mockImplementationOnce(()=>new Promise((_,fail)=>reject=fail));
+  ui.render();await click();
+  date='2027-01-01';ui.render();expect(nodes.get('[data-travel-calculate]').disabled).toBe(false);
+  const pending=click();
+  date='2027-01-02';ui.render();reject(failure);await pending;
+  expect(nodes.get('[data-travel-calculate]').disabled).toBe(false);
+  expect(nodes.get('[role="status"]').textContent).toBe('');
+  await click();expect(content().match(/5 分鐘/g)).toHaveLength(2);
+});
 it('does not request without a key and clears results on date changes',async()=>{
   mocks.legs=[leg('a')];mocks.key='';ui.render();await click();expect(mocks.estimate).not.toHaveBeenCalled();
   mocks.key='synthetic-key';ui.render();await click();expect(content()).toContain('5 分鐘');date='2027-01-01';ui.render();expect(content()).not.toContain('5 分鐘');

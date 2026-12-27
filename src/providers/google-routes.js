@@ -31,7 +31,9 @@ export async function estimateTravel(key,from,to,mode='driving') {
     return {distanceMeters:route.distanceMeters,minutes:Math.ceil(route.durationMillis/60000),warnings:(route.warnings || []).map(String)};
   }catch(error){
     if(error instanceof ValidationError) throw error;
-    const failure=googleServiceError(error,'路程估算失敗或逾時。請檢查 Routes API、Key 限制、網路與額度；手動行程未變更。');
+    const failure=googleServiceError(error,
+      '路程估算失敗或逾時。請檢查 Routes API、Key 限制、網路與額度。手動行程未變更。',
+      'Routes API 未完成估算，手動行程未變更。');
     failure.stopBatch=true;
     throw failure;
   }

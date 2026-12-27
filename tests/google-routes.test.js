@@ -45,6 +45,8 @@ it('retains a documented Google denial code without leaking raw provider data an
   compute.mockRejectedValueOnce(Object.assign(new Error('sensitive-service-detail'),{code:'PERMISSION_DENIED'}));
   const failure=await estimateTravel('synthetic',{title:'A'},{title:'B'}).catch(error=>error);
   expect(failure.message).toContain('PERMISSION_DENIED');
+  expect(failure.message).toMatch(/Routes API.*手動行程未變更/);
+  expect(failure.message).not.toMatch(/逾時|額度/);
   expect(failure.message).not.toContain('sensitive-service-detail');
   expect(failure.stopBatch).toBe(true);
 });

@@ -1,7 +1,7 @@
 import {ValidationError} from '../domain/trip.js';
 
 // Only documented status codes cross the UI boundary, never raw SDK messages or URLs.
-export function googleServiceError(error, fallback) {
+export function googleServiceError(error, fallback, context = fallback) {
   const advice={
     PERMISSION_DENIED:'Google 拒絕存取；請由建立者核對 API、Key 限制及計費狀態。',
     REQUEST_DENIED:'Google 拒絕存取；請由建立者核對 API、Key 限制及計費狀態。',
@@ -16,5 +16,5 @@ export function googleServiceError(error, fallback) {
   };
   const code=error?.code;
   if(typeof code!=='string' || !Object.hasOwn(advice,code)) return new ValidationError(fallback);
-  return new ValidationError(`${fallback} Google：${code}。${advice[code]}`);
+  return new ValidationError(`${context} Google：${code}。${advice[code]}`);
 }
