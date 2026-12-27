@@ -29,7 +29,9 @@
 
 使用[獨立驗收站](https://fishingwithbag.github.io/travel-os-onboarding-acceptance-20261106/)的本機合成行程。Places 搜尋東京站未出現建議，元件回報拒絕存取，原有景點草稿仍在。更新後首頁的「新增地點」可打開表單，取消後焦點返回原按鈕。Routes 在兩次部署後都顯示 `PERMISSION_DENIED`，估算已停止，原手動行程保留。
 
-控制台顯示原有四個網站限制與三個 API 限制。查閱時的日彙總顯示 Places API (New) 及 Routes API 都有錯誤，回應分組為 4xx。彙總無法判定某次請求的 HTTP 狀態或具體原因。[瀏覽器可能省略跨站請求路徑](https://developers.google.com/maps/api-security-best-practices#restricting-api-keys)，仍需核對實際回應。維持原平台、授權與計費設定。回報方式見[排錯指南](GOOGLE_CLOUD_SETUP.zh-TW.md)。
+控制台先前的一日彙總顯示 Places API (New) 和 Routes API 均有錯誤，回應分組為 4xx。Chrome 的 Network 紀錄確認東京站到上野站這次 `ComputeRoutes` **POST 收到 HTTP 403 Forbidden**。網頁同時顯示 `PERMISSION_DENIED` 並停止批次。這項證據只適用於 Routes，尚未取得這次回應本文的具體原因，也沒有據此判定 Places 的 HTTP 狀態。
+
+請求採用 [`strict-origin-when-cross-origin`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy#strict-origin-when-cross-origin)。從 Pages 到 Google 的 HTTPS 跨來源請求按此政策只會提供來源，缺少 repository 路徑。控制台顯示的兩個 Pages 網站限制都包含路徑，因此優先排查[網站限制與實際來源不符](https://developers.google.com/maps/api-security-best-practices#restricting-api-keys)。截圖中的 `Access-Control-Allow-Origin` 是回應標頭，不能用它認定 Google 已接受或拒絕某項金鑰限制。保留原網站、API 限制、瀏覽器政策及計費設定。下一步核對同一筆回應的[原因碼](GOOGLE_CLOUD_SETUP.zh-TW.md#驗證與排錯)。
 
 ## 瀏覽器操作
 

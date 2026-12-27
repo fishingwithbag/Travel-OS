@@ -17,6 +17,15 @@ Google Cloud 免費試用有期限，不能當成永久零費用保證。不願�
 1. 在部署好的網站按「新增地點」，展開「用 Google 搜尋地點（選用）」，按「啟用地點搜尋」。搜尋並選取地點，確認預覽顯示地址與座標。按「使用此地點連結」，另填名稱並保存。
 2. 在同一天安排兩個景點，讓路段的手動時間保持空白。展開「站內路程與時間估算」，按「估算剩餘路段」。分別測試開車和步行，核對時間與距離。手動填入的 0 分鐘也會優先採用。
 3. 若出現 `PERMISSION_DENIED`，請建立者核對部署的專案、啟用的服務、網站與 API 限制及計費狀態。若出現 `RESOURCE_EXHAUSTED` 或 `OVER_QUERY_LIMIT`，先檢查配額和用量。無詳細錯誤時，保留草稿並用手動方式完成行程。請勿持續重試。
-4. 仍不清楚原因時，建立者可在瀏覽器開發人員工具的 Network 中選擇失敗請求，查看 Status 和 Response 內的 `error.details[].reason`（若有）。回報只需操作、HTTP 狀態與遮敏後的原因碼。請勿公開 HAR、完整網址、回應全文、金鑰或登入資訊。
+4. 在 Chrome 的 **Network** 選取失敗的請求。估算時找紅色的 `ComputeRoutes`，確認 **Headers → Request Method** 是 `POST`，再切到 **Response**。先找 `error.details[].reason`。如果顯示陣列，找下表的原因碼或簡短拒絕訊息。回報時只提供操作、HTTP 狀態和遮敏後的原因，請勿公開 HAR、請求清單、完整網址、回應全文或金鑰。
+
+下表列出 [Google 的服務錯誤原因碼](https://github.com/googleapis/googleapis/blob/master/google/api/error_reason.proto)。只有 HTTP 403 或 `PERMISSION_DENIED` 時，仍無法分辨下列原因。
+
+| 回應中的原因碼 | 建立者可先核對的項目 |
+|---|---|
+| `API_KEY_HTTP_REFERRER_BLOCKED` | 對照目前網站限制與瀏覽器實際送出的來源。只允許 repository 路徑時，留意跨站請求是否省略路徑。 |
+| `API_KEY_SERVICE_BLOCKED` | 確認所用金鑰的 API 限制有包含這次請求的服務。 |
+| `SERVICE_DISABLED` | 確認金鑰所屬專案已啟用對應服務。 |
+| `BILLING_DISABLED` | 由建立者查看專案計費狀態及試用期限。 |
 
 [Maps JavaScript API 錯誤物件](https://developers.google.com/maps/documentation/javascript/reference/errors)可提供標準碼。[Places 搜尋元件](https://developers.google.com/maps/documentation/javascript/reference/places-widget)的 `gmp-error` 事件可能沒有具體原因。可對照[Google Maps 平台指標](https://developers.google.com/maps/reporting-and-monitoring/reporting)的錯誤趨勢，單一請求的原因仍需由該次回應確認。
