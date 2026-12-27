@@ -88,6 +88,15 @@ export class FirebaseTripStore {
     this.#moduleLoader = moduleLoader;
   }
 
+  // A fresh Firebase app identifies each login, even when the same UID returns to the same project.
+  #sessionGuard() {
+    const app=this.#app;
+    if(!app || !this.#uid) throw new ValidationError('請先登入 Firebase。');
+    return ()=>{
+      if(this.#app!==app) throw new ValidationError('連線已切換，請回到原專案確認操作結果。');
+    };
+  }
+
   async connect(config, credentials) {
     const [{ initializeApp, deleteApp }, authModule, databaseModule] = await this.#moduleLoader();
     this.#modules = { deleteApp, ...authModule, ...databaseModule };
@@ -127,16 +136,19 @@ export class FirebaseTripStore {
   }
 
   async listTrips() {
+    const assertCurrent=this.#sessionGuard();
     const { ref, get, remove } = this.#modules;
     this.#warnings = [];
     this.#groupRecovery.clear();
     this.#legacy.clear();
     const index = (await get(ref(this.#database, `userTrips/${this.#uid}`))).val() || {};
+    assertCurrent();
     const ids = Object.keys(index);
     const results = await Promise.all(ids.map(async (id) => {
-      try { return { id, trip:this.#parseEnvelope((await get(ref(this.#database, `trips/${id}`))).val()) }; }
+      try { return { id, trip:await this.getTrip(id) }; }
       catch (error) { return { id, error }; }
     }));
+    assertCurrent();
     const trips = [];
     for (const result of results) {
       if (!result.error) {
@@ -147,6 +159,7 @@ export class FirebaseTripStore {
       if (code === 'PERMISSION_DENIED' || code === 'database/permission-denied') {
         this.#warnings.push('略過一筆已失效的旅程索引。');
         await remove(ref(this.#database, `userTrips/${this.#uid}/${result.id}`)).catch(() => {});
+        assertCurrent();
         continue;
       }
       if (result.error instanceof ValidationError) {
@@ -164,7 +177,13 @@ export class FirebaseTripStore {
     return warnings;
   }
 
-  async getTrip(id) { pathKey(id);return this.#parseEnvelope((await this.#modules.get(this.#modules.ref(this.#database, `trips/${id}`))).val()); }
+  async getTrip(id) {
+    pathKey(id);
+    const assertCurrent=this.#sessionGuard();
+    const value=(await this.#modules.get(this.#modules.ref(this.#database, `trips/${id}`))).val();
+    assertCurrent();
+    return this.#parseEnvelope(value);
+  }
 
   subscribe({onTrip,onRemove,onError,onConnection=()=>{}}) {
     this.#stopWatching?.();
@@ -207,12 +226,14 @@ export class FirebaseTripStore {
   }
 
   async saveTrip(trip) {
+    const assertCurrent=this.#sessionGuard();
     if(this.#connected===false) throw new ValidationError('Firebase 連線已中斷，請恢復連線後再儲存；表單內容仍保留。');
     pathKey(trip.id);
     const { ref, get, update } = this.#modules;
     const firebaseTrip = serializeFirebaseTrip(trip);
     // A new trip is unreadable until its membership exists; inspect the caller's readable index instead.
     const index = (await get(ref(this.#database, `userTrips/${this.#uid}`))).val() || {};
+    assertCurrent();
     if (!index[trip.id]) {
       if (Object.keys(index).length >= 100) throw new ValidationError('單一帳號最多支援 100 趟雲端旅程。');
       await update(ref(this.#database), {
@@ -221,20 +242,24 @@ export class FirebaseTripStore {
       });
     } else {
       const envelope=(await get(ref(this.#database,`trips/${trip.id}`))).val();
+      assertCurrent();
       firebaseTripValue(envelope);
       if(envelope?.head==null) throw new ValidationError('此為舊版旅程，請先由擁有者在旅程上方下載備份並確認升級。輸入內容仍保留。');
       await this.#publish(trip.id,envelope, firebaseTrip);
     }
+    assertCurrent();
     this.#groupRecovery.delete(trip.id);
     return trip;
   }
 
   async #publish(id,envelope,next) {
+    const assertCurrent=this.#sessionGuard();
     const {ref,get,update}=this.#modules;
     if(envelope.head!==next.revision-1) throw new ValidationError('雲端旅程已被其他裝置更新，請重新載入後再編輯。');
     try {
       await update(ref(this.#database,`trips/${id}`),{head:next.revision,[`versions/${next.revision}`]:next,[`versions/${envelope.head}`]:null});
     } catch(error) {
+      assertCurrent();
       if(['PERMISSION_DENIED','database/permission-denied'].includes(error?.code)) {
         const latest=await get(ref(this.#database,`trips/${id}/head`)).catch(()=>null);
         if(latest && latest.val()!==envelope.head) throw new ValidationError('雲端旅程已被其他裝置更新，請重新載入後再編輯。');
@@ -244,8 +269,10 @@ export class FirebaseTripStore {
   }
 
   async prepareMigration(id) {
+    const assertCurrent=this.#sessionGuard();
     pathKey(id);
     const value=(await this.#modules.get(this.#modules.ref(this.#database,`trips/${id}`))).val();
+    assertCurrent();
     if(value?.ownerId!==this.#uid) throw new ValidationError('只有旅程擁有者可以升級舊旅程。');
     if(value.head!=null) throw new ValidationError('旅程已升級，請重新載入。');
     const trip=this.#parseEnvelope(value);
@@ -256,62 +283,67 @@ export class FirebaseTripStore {
   }
 
   async migrateTrip(id,expectedRevision) {
+    const assertCurrent=this.#sessionGuard();
     if(this.#connected===false) throw new ValidationError('Firebase 連線已中斷，請恢復連線後再升級。');
     const preview=await this.prepareMigration(id);
+    assertCurrent();
     if(preview.trip.revision!==expectedRevision) throw new ValidationError('舊旅程已更新，請重新下載備份並確認升級。');
     const next=touchTrip(preview.trip);
     await this.#modules.update(this.#modules.ref(this.#database,`trips/${id}`),{data:null,head:next.revision,[`versions/${next.revision}`]:serializeFirebaseTrip(next)});
+    assertCurrent();
     this.#legacy.delete(id);this.#groupRecovery.delete(id);
     return next;
   }
 
   async deleteTrip(id) {
+    const assertCurrent=this.#sessionGuard();
     const { ref, get, update } = this.#modules;
     const snapshot = await get(ref(this.#database, `trips/${id}`));
+    assertCurrent();
     const members = snapshot.child('members').val() || {};
     const updates = { [`trips/${id}`]:null };
     for (const uid of Object.keys(members)) updates[`userTrips/${uid}/${id}`] = null;
     await update(ref(this.#database), updates);
+    assertCurrent();
   }
 
   async setMember(tripId, uid, role) {
-    pathKey(tripId);pathKey(uid);
     if (!['editor','viewer'].includes(role)) throw new ValidationError('只能邀請編輯者或檢視者；原擁有者不可在此變更。');
-    await this.#checkMemberChange(tripId,uid);
-    const { ref, update } = this.#modules;
-    await update(ref(this.#database), {
-      [`trips/${tripId}/members/${uid}`]:role,
-      [`userTrips/${uid}/${tripId}`]:true,
-    });
+    return this.#changeMember(tripId,uid,role);
   }
 
   async removeMember(tripId, uid) {
-    pathKey(tripId);pathKey(uid);
-    await this.#checkMemberChange(tripId,uid);
-    const { ref, update } = this.#modules;
-    await update(ref(this.#database), {
-      [`trips/${tripId}/members/${uid}`]:null,
-      [`userTrips/${uid}/${tripId}`]:null,
-    });
+    return this.#changeMember(tripId,uid,null);
   }
 
-  async #checkMemberChange(tripId,uid) {
+  async #changeMember(tripId,uid,role) {
+    const assertCurrent=this.#sessionGuard();
+    pathKey(tripId);pathKey(uid);
     if(this.#connected===false) throw new ValidationError('Firebase 連線已中斷，請恢復連線後再管理成員。');
-    const value=(await this.#modules.get(this.#modules.ref(this.#database,`trips/${tripId}`))).val();
+    const {ref,get,update}=this.#modules;
+    const value=(await get(ref(this.#database,`trips/${tripId}`))).val();
+    assertCurrent();
     if(!value || value.ownerId!==this.#uid) throw new ValidationError('只有旅程擁有者可以管理成員。');
     if(uid===value.ownerId) throw new ValidationError('不可移除或修改原旅程擁有者。');
+    await update(ref(this.#database), {
+      [`trips/${tripId}/members/${uid}`]:role,
+      [`userTrips/${uid}/${tripId}`]:role===null ? null : true,
+    });
+    assertCurrent();
   }
 
   async replaceAll() { throw new ValidationError('為避免覆蓋雲端資料，請逐趟匯入備份。'); }
 
   async disconnect() {
+    const app=this.#app,auth=this.#auth,modules=this.#modules;
+    this.#app = this.#auth = this.#database = this.#uid = undefined;
+    this.#connected=undefined;
     this.#stopWatching?.();
     this.#groupRecovery.clear();
     this.#legacy.clear();
-    if (this.#auth) await this.#modules.signOut(this.#auth).catch(() => {});
-    if (this.#app) await this.#modules.deleteApp(this.#app).catch(() => {});
-    this.#app = this.#auth = this.#database = this.#uid = undefined;
-    this.#connected=undefined;
+    this.#warnings=[];
+    if (auth) await modules.signOut(auth).catch(() => {});
+    if (app) await modules.deleteApp(app).catch(() => {});
   }
   close() { return this.disconnect(); }
 }

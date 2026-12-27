@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { vi } from 'vitest';
-import { createItem, createTrip, restoredTripCopy, touchTrip } from '../src/domain/trip.js';
+import { createItem, createPlace, createTrip, restoredTripCopy, touchTrip } from '../src/domain/trip.js';
+import { prepareStoreSwitch } from '../src/storage/store-switch.js';
 import { firebaseTripEnvelope, firebaseTripValue, FirebaseTripStore, normalizeFirebaseTrip, parseFirebaseTrip, serializeFirebaseTrip } from '../src/storage/firebase-store.js';
 
 
@@ -12,7 +13,7 @@ function snapshot(value) {
   };
 }
 
-async function connectedStore() {
+async function connectedStore(projectId='test-project') {
   const listeners=new Map();
   const appModule = { initializeApp:vi.fn(() => ({ name:'app' })), deleteApp:vi.fn(async () => {}) };
   const authModule = {
@@ -37,7 +38,7 @@ async function connectedStore() {
     }),
   };
   const store = new FirebaseTripStore(async () => [appModule, authModule, databaseModule]);
-  await store.connect({ projectId:'test-project' }, { email:'owner@example.com', password:'secret' });
+  await store.connect({ projectId }, { email:'owner@example.com', password:'secret' });
   expect(authModule.setPersistence).toHaveBeenCalledWith({ name:'auth' }, authModule.inMemoryPersistence);
   expect(databaseModule.get).toHaveBeenCalledOnce();
   databaseModule.set.mockClear();
@@ -49,6 +50,77 @@ async function connectedStore() {
 }
 
 const envelope=trip=>({ownerId:'owner',members:{owner:'owner'},head:trip.revision,versions:{[trip.revision]:serializeFirebaseTrip(trip)}});
+
+describe('Firebase project switching',()=>{
+  const tripFor=title=>{
+    const trip=createTrip({title,destination:'Example',startDate:'2027-01-01',endDate:'2027-01-01',timeZone:'UTC'},'same-trip');
+    trip.places=[createPlace({title,favorite:title==='A'},'same-place')];
+    return trip;
+  };
+
+  it('isolates favorites, subscriptions and queued events across A → B → A with identical IDs',async()=>{
+    const events={onTrip:vi.fn(),onRemove:vi.fn(),onError:vi.fn(),onConnection:vi.fn()};
+    let current=await connectedStore('project-a');
+    for(const [from,to] of [['A','B'],['B','A']]) {
+      current.store.subscribe(events);
+      current.emit('userTrips/owner',{'same-trip':true});
+      current.emit('trips/same-trip',envelope(tripFor(from)));
+      expect(events.onTrip.mock.calls[0][0].title).toBe(from);
+      events.onTrip.mockClear();
+      const queued=[...current.databaseModule.onValue.mock.calls];
+      const next=await connectedStore('project-'+to.toLowerCase());
+      const expected=tripFor(to);
+      next.databaseModule.get.mockResolvedValueOnce(snapshot({'same-trip':true})).mockResolvedValueOnce(snapshot(envelope(expected)));
+      expect(await prepareStoreSwitch(current.store,next.store)).toEqual([expected]);
+      expect(current.authModule.signOut).toHaveBeenCalledOnce();
+      expect(current.appModule.deleteApp).toHaveBeenCalledOnce();
+      expect([...current.listeners.values()].every(set=>set.size===0)).toBe(true);
+      for(const [target,callback,cancel] of queued) {
+        callback(snapshot(target.path.startsWith('trips/') ? envelope(tripFor(from)) : {late:true}));
+        cancel(new Error('old project'));
+      }
+      expect(current.databaseModule.onValue).toHaveBeenCalledTimes(queued.length);
+      for(const event of Object.values(events)) expect(event).not.toHaveBeenCalled();
+      current=next;
+    }
+    await current.store.close();
+  });
+
+  it('stops pending reads and writes when sign-out starts, even before auth cleanup finishes',async()=>{
+    const {store,databaseModule,authModule}=await connectedStore();
+    const trip=tripFor('A');
+    let resolveIndex,resolveTrip,finishLogout;
+    databaseModule.get.mockImplementationOnce(()=>new Promise(resolve=>{resolveIndex=resolve;}))
+      .mockImplementationOnce(()=>new Promise(resolve=>{resolveTrip=resolve;}));
+    authModule.signOut.mockImplementationOnce(()=>new Promise(resolve=>{finishLogout=resolve;}));
+    const write=store.saveTrip(trip),read=store.getTrip(trip.id);
+    const logout=store.disconnect();
+    resolveIndex(snapshot(null));
+    resolveTrip(snapshot({ownerId:'owner',members:{owner:'owner'},data:serializeFirebaseTrip(trip)}));
+    const results=await Promise.allSettled([write,read]);
+    finishLogout();await logout;
+    expect(databaseModule.update).not.toHaveBeenCalled();
+    expect(store.needsMigration(trip.id)).toBe(false);
+    for(const result of results) expect(result.reason?.message).toMatch(/連線已切換/);
+  });
+
+  it('never uses a permission denial from the old login to remove an index in the next one',async()=>{
+    const {store,databaseModule}=await connectedStore('project-a');
+    let deny;
+    databaseModule.get.mockResolvedValueOnce(snapshot({'same-trip':true}))
+      .mockImplementationOnce(()=>new Promise((_,reject)=>{deny=reject;}));
+    const oldList=store.listTrips();
+    await Promise.resolve();
+    await store.disconnect();
+    await store.connect({projectId:'project-b'},{email:'owner@example.com',password:'secret'});
+    databaseModule.remove.mockClear();
+    deny(Object.assign(new Error('denied'),{code:'PERMISSION_DENIED'}));
+    await expect(oldList).rejects.toThrow(/連線已切換/);
+    expect(databaseModule.remove).not.toHaveBeenCalled();
+    expect(store.consumeWarnings()).toEqual([]);
+    await store.close();
+  });
+});
 
 describe('Firebase trip normalization', () => {
   it('previews legacy recovery and preserves the original payload in a restorable migration backup',async()=>{

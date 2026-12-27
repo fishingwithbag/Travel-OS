@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { prepareStoreSwitch,saveToActiveStore } from '../src/storage/store-switch.js';
 
 describe('store switching', () => {
+  it('keeps project A active when a pending login to B was cancelled during loading',async()=>{
+    let resolve;
+    const current={close:vi.fn()},next={listTrips:()=>new Promise(done=>{resolve=done;}),close:vi.fn()};
+    const login=new AbortController();
+    const pending=prepareStoreSwitch(current,next,()=>login.signal.throwIfAborted());
+    login.abort();
+    resolve([]);
+    await expect(pending).rejects.toMatchObject({name:'AbortError'});
+    expect(next.close).toHaveBeenCalledOnce();
+    expect(current.close).not.toHaveBeenCalled();
+  });
   it('does not return an old project write after the active store changes',async()=>{
     let finish;
     const first={saveTrip:vi.fn(()=>new Promise(resolve=>{finish=resolve;}))};

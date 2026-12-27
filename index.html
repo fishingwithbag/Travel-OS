@@ -28,6 +28,7 @@
         <p class="dashboard-heading__date">CLOUD-SYNC TRAVEL PLANNER</p>
         <h1 id="welcome-title">把旅程整理成一張清楚的路線圖。</h1>
         <p id="welcome-description">完成網站內設定精靈後，即可用自己的 Firebase 建立旅程；也可以先用本機模式體驗。</p>
+        <p id="welcome-invite" hidden>等待加入同行旅程？把帳號代碼交給旅程擁有者，獲邀後旅程會自動出現。 <button id="welcome-copy-uid" class="secondary small" type="button">複製我的 UID</button></p>
         <div class="quick-actions welcome-actions">
           <button id="cloud-setup-button" class="qa-btn" data-open="settings-dialog" type="button"><span class="qa-btn__info"><strong class="qa-btn__title">設定雲端同步</strong><span class="qa-btn__sub">使用自己的 Firebase</span></span></button>
           <button id="local-start-button" class="qa-btn" data-open="trip-dialog" type="button"><span class="qa-btn__info"><strong class="qa-btn__title">建立第一趟旅程</strong><span class="qa-btn__sub">先用本機模式</span></span></button>
@@ -295,11 +296,11 @@
               <div class="setup-card"><strong>你現在開啟的網站</strong><code id="current-site-url"></code><strong id="official-demo-url-warning" class="demo-url-warning" hidden>⚠ 您目前開啟的是官方 Demo 教學網址，請勿在此設定 Firebase、Google API Key 或登入帳密。請先建立自己的 Travel OS 網站，再進行正式設定。</strong><span>如果這是你自己的 GitHub Pages 或自訂網域，就可以繼續。</span></div>
               <ol class="setup-steps detailed">
                 <li><strong>還沒有 GitHub 帳號？</strong>先依 GitHub 官方說明註冊，完成電子郵件驗證，再登入 GitHub；已有帳號就直接登入。然後開啟 Travel OS repository。</li>
-                <li>點右上方附近的 <strong>Use this template</strong> → <strong>Create a new repository</strong>。</li>
+                <li>點 <strong>Use this template</strong> → <strong>Create a new repository</strong>。如要測試尚未合併的候選版，請勾選 <strong>Include all branches</strong>，建立後選用 <code>feature/release-readiness</code> 分支。</li>
                 <li><strong>Owner</strong> 選你的帳號；Repository name 建議填 <code>Travel-OS</code>；GitHub Free 請選 <strong>Public</strong>。</li>
                 <li>建立後進入你的 repository → <strong>Settings</strong> → 左側 <strong>Pages</strong>。</li>
                 <li>在 <strong>Build and deployment</strong> 的 <strong>Source</strong> 選 <strong>GitHub Actions</strong>。</li>
-                <li>到 <strong>Actions</strong> 頁面查看 <strong>Deploy GitHub Pages</strong>。若尚未執行，選它並按 <strong>Run workflow</strong>（branch 選 <code>main</code>）；若先前因尚未開啟 Pages 而失敗，也請在此重新執行。看到綠色成功後，再回 <strong>Settings → Pages</strong> 點 <strong>Visit site</strong>。</li>
+                <li>到 <strong>Actions → Deploy GitHub Pages → Run workflow</strong>，選擇要部署的版本（正式版合併後選 <code>main</code>，測試候選版選 <code>feature/release-readiness</code>）。若先前尚未開啟 Pages，請在此重新執行。成功後回到 <strong>Settings → Pages</strong> 點 <strong>Visit site</strong>。</li>
               </ol>
               <div class="setup-links"><a href="https://docs.github.com/en/account-and-profile/how-tos/account-management/creating-an-account-on-github" target="_blank" rel="noopener noreferrer">GitHub 官方註冊說明</a><a href="https://github.com/fishingwithbag/Travel-OS/generate" target="_blank" rel="noopener noreferrer">建立自己的 Travel OS repository</a><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub 官方 Pages 說明</a></div>
               <label class="check-row"><input name="siteReady" type="checkbox" /> 我已經能在自己的網址正常開啟 Travel OS。</label>

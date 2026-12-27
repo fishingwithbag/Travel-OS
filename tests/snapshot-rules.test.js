@@ -7,17 +7,23 @@ import * as databaseSdk from 'firebase/database';
 import {createExpense,createPlace,createRental,createStay,createItem,createTrip,touchTrip,validateBackup,restoredTripCopy} from '../src/domain/trip.js';
 import {removeGroup} from '../src/domain/groups.js';
 import {FirebaseTripStore,serializeFirebaseTrip,firebaseTripValue} from '../src/storage/firebase-store.js';
+import {prepareStoreSwitch} from '../src/storage/store-switch.js';
 
 let environment,source;
 const target=uid=>ref(environment.authenticatedContext(uid).database(),'trips/trip-a');
 const publish=next=>({head:next.revision,[`versions/${next.revision}`]:serializeFirebaseTrip(next),[`versions/${next.revision-1}`]:null});
-async function connect(uid) {
+function addBookings(trip) {
+  trip.rentals=[createRental({company:'Example rental',groupId:'a',pickupDate:trip.startDate,pickupTime:'09:00',pickupLocation:'Station',returnDate:trip.endDate,returnTime:'18:00',returnLocation:'Airport',amount:45,currency:'USD'},trip,'rental')];
+  trip.stays=[createStay({title:'Example hotel',location:'Example street',checkInDate:trip.startDate,checkInTime:'15:00',checkOutDate:trip.endDate,checkOutTime:'11:00',guests:2,groupId:'a',amount:9000,currency:'JPY'},trip,'stay')];
+  trip.expenses=[createExpense({title:'Dinner',date:trip.startDate,amount:10,splitCount:3,groupId:'a',currency:'USD'},trip,'expense')];
+}
+async function connect(uid,project=environment) {
   const store=new FirebaseTripStore(async()=>[
     {initializeApp:()=>({}),deleteApp:async()=>{}},
     {getAuth:()=>({}),setPersistence:async()=>{},inMemoryPersistence:{},signInWithEmailAndPassword:async()=>({user:{uid}}),signOut:async()=>{}},
-    {...databaseSdk,getDatabase:()=>environment.authenticatedContext(uid).database()},
+    {...databaseSdk,getDatabase:()=>project.authenticatedContext(uid).database()},
   ]);
-  await store.connect({projectId:'demo-travel-os-snapshot'},{email:'emulator@example.com',password:'emulator-only'});
+  await store.connect({projectId:project.projectId},{email:'emulator@example.com',password:'emulator-only'});
   return store;
 }
 
@@ -34,6 +40,31 @@ beforeEach(async()=>{
 afterAll(async()=>environment?.cleanup());
 
 describe('Immutable snapshots: production Rules',()=>{
+  it('isolates the same UID, trip and place IDs across two database namespaces and back',async()=>{
+    const rules=await readFile(new URL('../firebase/database.rules.json',import.meta.url),'utf8');
+    const second=await initializeTestEnvironment({projectId:'demo-travel-os-second',database:{rules}});
+    const stores=[];
+    try {
+      await second.clearDatabase();
+      await environment.withSecurityRulesDisabled(context=>set(ref(context.database(),'userTrips/owner/trip-a'),true));
+      const first=await connect('owner');stores.push(first);
+      const place=createPlace({title:'First favorite',favorite:true},'same-place');
+      await first.saveTrip(touchTrip({...source,places:[place]}));
+      const other=await connect('owner',second);stores.push(other);
+      expect(await prepareStoreSwitch(first,other)).toEqual([]);
+      await expect(first.getTrip(source.id)).rejects.toThrow(/登入/);
+      await other.saveTrip({...source,title:'Second project',places:[{...place,title:'Second place',favorite:false}]});
+      expect((await other.listTrips())[0].places[0]).toMatchObject({title:'Second place',favorite:false});
+      const back=await connect('owner');stores.push(back);
+      const trips=await prepareStoreSwitch(other,back);
+      expect(trips).toHaveLength(1);
+      expect(trips[0]).toMatchObject({id:source.id,title:source.title,places:[place]});
+      await expect(other.getTrip(source.id)).rejects.toThrow(/登入/);
+    } finally {
+      await Promise.all(stores.map(store=>store.close()));
+      await second.cleanup();
+    }
+  });
   it('requires old-version cleanup in the same publish and rejects extra retained history',async()=>{
     const next=touchTrip(source);
     await assertFails(update(target('editor'),{head:2,'versions/2':serializeFirebaseTrip(next)}));
@@ -47,11 +78,66 @@ describe('Immutable snapshots: production Rules',()=>{
     await assertFails(update(target(uid),{'versions/1':null}));
   });
   it('rejects orphaned group and parking references even when copied unchanged',async()=>{
-    const raw=serializeFirebaseTrip(touchTrip(source));
+    const changes=publish(touchTrip(source)),raw=changes['versions/2'];
     delete raw.groups.a;
-    await assertFails(update(target('editor'),{head:2,'versions/2':raw}));
+    await assertFails(update(target('editor'),changes));
     raw.items.item.groupId='b';
-    await assertFails(update(target('editor'),{head:2,'versions/2':raw}));
+    await assertFails(update(target('editor'),changes));
+    raw.items.item.parking.byGroup={b:raw.items.item.parking.byGroup.a};
+    await assertSucceeds(update(target('editor'),changes));
+  });
+  it('recovers a damaged current snapshot only on save and transfers every reference through the SDK',async()=>{
+    addBookings(source);
+    const raw=serializeFirebaseTrip(source);
+    delete raw.groups.a;
+    await environment.withSecurityRulesDisabled(context=>update(ref(context.database()),{
+      'trips/trip-a/versions/1':raw,'userTrips/editor/trip-a':true,'userTrips/viewer/trip-a':true,
+    }));
+    const editor=await connect('editor'),viewer=await connect('viewer');
+    try {
+      const before=(await get(target('owner'))).val(),preview=await editor.getTrip(source.id);
+      expect(editor.needsMigration(source.id)).toBe(false);
+      expect(editor.groupRecovery(source.id)).toEqual([{id:'a',name:'待確認群組 1'}]);
+      await assertFails(viewer.saveTrip(touchTrip(preview)));
+      expect((await get(target('owner'))).val()).toEqual(before);
+      await editor.saveTrip(touchTrip(preview));
+      expect(editor.groupRecovery(source.id)).toEqual([]);
+      let current=await editor.getTrip(source.id);
+      expect(current.groups).toContainEqual({id:'a',name:'待確認群組 1'});
+      expect(editor.groupRecovery(source.id)).toEqual([]);
+      for(const [from,to] of [['a','b'],['b','']]) {
+        await editor.saveTrip(touchTrip(removeGroup(current,from,to)));
+        current=await viewer.getTrip(source.id);
+        expect(current.groups.map(group=>group.id)).toEqual(to ? ['b'] : []);
+        for(const field of ['rentals','stays','expenses']) expect(current[field]).toEqual([{...source[field][0],groupId:to}]);
+        const parking=source.items[0].parking.byGroup.a;
+        expect(current.items[0].groupId).toBe(to);
+        expect(current.items[0].parking).toMatchObject(to ? {mode:'split',byGroup:{b:parking}} : {mode:'shared',...parking});
+        expect(viewer.groupRecovery(source.id)).toEqual([]);
+      }
+      expect((await get(target('owner'))).val().members).toEqual(before.members);
+    } finally {await editor.disconnect();await viewer.disconnect();}
+  });
+  it('rejects a stale transfer after the owner adds conflicting parking and updates reservations',async()=>{
+    await environment.withSecurityRulesDisabled(context=>update(ref(context.database()),{
+      'userTrips/editor/trip-a':true,'userTrips/owner/trip-a':true,
+    }));
+    const owner=await connect('owner'),editor=await connect('editor');
+    try {
+      const stale=touchTrip(removeGroup(await editor.getTrip(source.id),'a','b'));
+      addBookings(source);
+      source.items[0].parking.byGroup.b={backup:{name:'Other garage',walkMinutes:0,feeMinor:800,currency:'JPY'}};
+      const winner=touchTrip(source);
+      await owner.saveTrip(winner);
+      await expect(editor.saveTrip(stale)).rejects.toThrow(/其他裝置更新/);
+      const refreshed=await editor.getTrip(source.id);
+      expect(()=>removeGroup(refreshed,'a','b')).toThrow(/已有停車/);
+      expect(()=>removeGroup(refreshed,'a','')).toThrow(/其他群組/);
+      const stored=firebaseTripValue((await get(target('viewer'))).val());
+      expect(stored.revision).toBe(2);
+      expect(stored.items.item.parking.byGroup).toMatchObject(source.items[0].parking.byGroup);
+      for(const field of ['rentals','stays','expenses']) expect(refreshed[field]).toEqual(winner[field]);
+    } finally {await owner.disconnect();await editor.disconnect();}
   });
   it('allows complete transfer and atomic cleanup without retaining unbounded history',async()=>{
     const next=touchTrip(removeGroup(source,'a','b'));
@@ -117,9 +203,7 @@ describe('Immutable snapshots: production Rules',()=>{
   });
   it('migrates recovered data through the real SDK and restores the backup as a fresh owned trip',async()=>{
     source.places=[createPlace({title:'Example café',favorite:true},'place')];
-    source.rentals=[createRental({company:'Example rental',groupId:'a',pickupDate:source.startDate,pickupTime:'09:00',pickupLocation:'Station',returnDate:source.endDate,returnTime:'18:00',returnLocation:'Airport'},source,'rental')];
-    source.stays=[createStay({title:'Example hotel',location:'Example street',checkInDate:source.startDate,checkInTime:'15:00',checkOutDate:source.endDate,checkOutTime:'11:00',guests:2,groupId:'a'},source,'stay')];
-    source.expenses=[createExpense({title:'Dinner',date:source.startDate,amount:10,splitCount:3,groupId:'a',currency:'USD'},source,'expense')];
+    addBookings(source);
     const original=serializeFirebaseTrip(source);delete original.groups.a;
     const legacy={ownerId:'owner',members:{owner:'owner',editor:'editor',viewer:'viewer'},data:original};
     await environment.withSecurityRulesDisabled(async context=>{

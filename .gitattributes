@@ -1,0 +1,2 @@
+# The Rules generator compares the committed JSON byte for byte, also on Windows.
+firebase/database.rules.json text eol=lf

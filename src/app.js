@@ -38,7 +38,7 @@ let placeSaving = false;
 let placeFilterTripId = '';
 let setupStep = 0;
 let highestSetupStep = 0;
-let siteConfig = null, siteConfigError = '', connecting = false;
+let siteConfig = null, siteConfigError = '', pendingLogin = null;
 const operatorSetup = new URL(location.href).searchParams.get('setup') === 'operator';
 const travelerLogin = () => !operatorSetup && Boolean(siteConfig || siteConfigError);
 const $ = (selector) => document.querySelector(selector);
@@ -135,6 +135,7 @@ function renderLive() {
 function renderMembers() {
   const cloud=state.mode==='cloud',trip=currentTrip(),access=state.access[trip?.id];
   $('#cloud-session').hidden=!cloud;
+  $('#welcome-invite').hidden=!cloud || Boolean(trip);
   $('#cloud-account').textContent=cloud ? (travelerLogin() ? state.connection.email || '' : `${state.connection.projectId} · ${state.connection.email || ''}`) : '';
   $('#cloud-uid').textContent=cloud ? state.connection.uid : '';
   $('#members-panel').hidden=!cloud || !trip;
@@ -146,8 +147,10 @@ function renderMembers() {
   for(const control of $('#member-list').querySelectorAll('button')) control.disabled=memberSaving;
 }
 
-$('#copy-uid-button').addEventListener('click',async()=>{
-  try{await copyText(state.connection?.uid || '');showToast(travelerLogin() ? '已複製目前網站帳號的 UID。' : '已複製目前專案帳號的 UID。');}catch(error){showToast(error.message);}
+for(const button of [$('#copy-uid-button'),$('#welcome-copy-uid')]) button.addEventListener('click',async()=>{
+  if (!state.connection?.uid) return;
+  try{await copyText(state.connection.uid);showToast(travelerLogin() ? '已複製目前網站帳號的 UID。' : '已複製目前專案帳號的 UID。');}
+  catch {showToast('無法複製，請允許剪貼簿權限，或請網站建立者從 Authentication 查詢你的 UID。');}
 });
 $('#member-form').addEventListener('submit',async event=>{
   event.preventDefault();const form=event.currentTarget;if(memberSaving) return;setError(form,'');
@@ -348,6 +351,7 @@ function renderVerificationSummary() {
 }
 
 function setSetupStep(nextStep) {
+  cancelLogin();
   if (travelerLogin() && nextStep !== 5) nextStep = 3;
   setupStep = Math.max(0, Math.min(5, Number(nextStep) || 0));
   highestSetupStep = Math.max(highestSetupStep, setupStep);
@@ -368,8 +372,8 @@ function setSetupStep(nextStep) {
     $('#setup-back-button').hidden = true;
     $('#setup-verify-button').hidden = true;
     $('#setup-next-button').hidden = setupStep !== 3;
-    $('#setup-next-button').textContent = connecting ? '登入中…' : '登入網站';
-    $('#setup-next-button').disabled = connecting || Boolean(siteConfigError);
+    $('#setup-next-button').textContent = '登入網站';
+    $('#setup-next-button').disabled = Boolean(siteConfigError);
     $('#site-config-export-button').hidden = true;
   } else $('#site-config-export-button').hidden = sharedPublicDemo || setupStep !== 5;
   if (setupStep === 4) renderVerificationSummary();
@@ -424,7 +428,7 @@ function render() {
   $('#group-recovery-status').textContent=recovered.length && legacy ? '請先由擁有者完成上方的備份與升級確認；遺失群組將列在升級預覽中。' : recovered.length && !canEditTrip() ? '目前為唯讀權限，請聯絡旅程擁有者或編輯者確認修復。' : '';
   renderMembers();
   const startHint = $('#local-start-button .qa-btn__sub');
-  if (startHint) startHint.textContent = state.mode === 'cloud' ? '儲存至自己的 Firebase' : '先用本機模式';
+  if (startHint) startHint.textContent = state.mode === 'cloud' ? '儲存至目前的雲端帳號' : '先用本機模式';
   $('#welcome').hidden = Boolean(trip);
   $('#workspace').hidden = !trip;
   travelEstimates.render();
@@ -562,7 +566,7 @@ $('#region-tags').addEventListener('click',event=>{
   renderPlaces();
 });
 $('#place-dialog').addEventListener('cancel',event=>{ if (placeSaving) event.preventDefault(); });
-$('#place-dialog').addEventListener('close',()=>{ placeEditor = null; $('[data-new-place]')?.focus(); });
+$('#place-dialog').addEventListener('close',()=>{ placeEditor = null; });
 $('#place-form').addEventListener('submit',async event=>{
   event.preventDefault(); const form = event.currentTarget; setError(form,''); if (placeSaving) return;
   try {
@@ -584,9 +588,11 @@ $('#place-delete-button').addEventListener('click',async()=>{
     setPlaceSaving(false); $('#place-dialog').close(); showToast('景點已刪除；每日安排仍保留。');
   } catch (error) { setError($('#place-form'),error); } finally { setPlaceSaving(false); }
 });
+for(const button of document.querySelectorAll('[data-new-place]')) button.addEventListener('click',()=>{
+  if (!placeSaving && canEditTrip()) openPlaceDialog();
+});
 $('#place-library').addEventListener('click',async event=>{
   if (placeSaving) return;
-  if (event.target.closest('[data-new-place]')) { openPlaceDialog(); return; }
   const button = event.target.closest('[data-edit-place],[data-favorite-place],[data-schedule-place]'); if (!button) return;
   const trip = currentTrip(); const id = button.dataset.editPlace || button.dataset.favoritePlace || button.dataset.schedulePlace;
   const place = trip?.places?.find(entry=>entry.id === id); if (!place) return;
@@ -708,8 +714,8 @@ function updateConnectionSummary() {
   }
 }
 
-async function activateStore(nextStore, mode, connection = null) {
-  const nextTrips = await prepareStoreSwitch(store, nextStore);
+async function activateStore(nextStore, mode, connection = null, beforeCommit) {
+  const nextTrips = await prepareStoreSwitch(store, nextStore, beforeCommit);
   const warnings = nextStore.consumeWarnings?.() || [];
   store = nextStore;
   travelEstimates.clear();
@@ -742,9 +748,28 @@ async function activateStore(nextStore, mode, connection = null) {
   return warnings;
 }
 
-$('#connection-form').addEventListener('submit', async (event) => {
+const connectionForm=$('#connection-form');
+function endLogin() {
+  pendingLogin=null;
+  $('#setup-next-button').disabled = Boolean(siteConfigError) && travelerLogin();
+  $('#setup-verify-button').disabled = false;
+  if (travelerLogin()) $('#setup-next-button').textContent = '登入網站';
+}
+function cancelLogin() {
+  if (!pendingLogin) return;
+  pendingLogin.abort();
+  $('#connection-progress').replaceChildren();
+  endLogin();
+}
+connectionForm.addEventListener('input',cancelLogin);
+$('#settings-dialog').addEventListener('close',()=>{
+  cancelLogin();
+  connectionForm.elements.password.value='';
+});
+$('#settings-dialog').addEventListener('cancel',event=>{if(connectionForm.inert) event.preventDefault();});
+connectionForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (connecting) return;
+  if (pendingLogin || connectionForm.inert) return;
   const form = event.currentTarget; setError(form, '');
   if (setupStep !== 4 && !travelerLogin()) {
     try { validateSetupStep(setupStep); setSetupStep(setupStep + 1); }
@@ -752,20 +777,28 @@ $('#connection-form').addEventListener('submit', async (event) => {
     return;
   }
   const progress = $('#connection-progress'); progress.innerHTML = '<span>1／3　正在檢查 Firebase 設定…</span>';
+  const login = new AbortController();
   try {
     if (siteConfigError && travelerLogin()) throw new ValidationError(siteConfigError);
     if (sharedPublicDemo) throw new ValidationError('公開體驗站僅提供本機模式；請先建立由自己控制的網站副本。');
     const input = formData(form);
     if (!input.email || !input.password) throw new ValidationError(travelerLogin() ? '請輸入網站 Email 與密碼。' : '請輸入 Firebase Email 與密碼。');
     const config = travelerLogin() ? siteConfig.firebase : parseFirebaseConfigInput(input);
-    connecting = true;
+    pendingLogin = login;
     $('#setup-next-button').disabled = $('#setup-verify-button').disabled = true;
     if (travelerLogin()) $('#setup-next-button').textContent = '登入中…';
     progress.innerHTML += '<span>2／3　正在登入指定的 Firebase 專案，並測試本人範圍讀寫…</span>';
     const cloudStore = new FirebaseTripStore();
     const connection = await cloudStore.connect(config, { email:input.email, password:input.password });
+    if (login.signal.aborted) { await cloudStore.close(); return; }
     progress.innerHTML += '<span>3／3　Firebase 診斷讀寫已完成，正在載入旅程…</span>';
-    const warnings = await activateStore(cloudStore, 'cloud', connection);
+    const warnings = await activateStore(cloudStore, 'cloud', connection, ()=>{
+      if (!$('#settings-dialog').open) cancelLogin();
+      login.signal.throwIfAborted();
+      // Once the old store starts closing, serialize the short handover.
+      pendingLogin=null;
+      form.inert=true;
+    });
     localStorage.setItem(STORAGE_KEYS.onboardingMode, 'cloud');
     const mapsStatus = googleKey() ? '已設定 Key；請分別實測景點搜尋與路程估算' : '免 Key 外部導航與手動安排';
     if (!travelerLogin() && input.remember) localStorage.setItem(STORAGE_KEYS.connection, JSON.stringify({ firebase:config }));
@@ -776,14 +809,12 @@ $('#connection-form').addEventListener('submit', async (event) => {
     setSetupStep(5);
     showToast(warnings.length ? `已連接 ${connection.projectId}；另略過 ${warnings.length} 筆失效或損壞的雲端資料。` : `已連接 ${connection.projectId}；目前顯示這個帳號的雲端旅程。`);
   } catch (error) {
+    if (login.signal.aborted) return;
     progress.innerHTML += `<span>✕ 驗證失敗：${escapeHtml(error instanceof Error ? error.message : '未知錯誤')}</span>`;
     if (travelerLogin()) setError(form, new ValidationError(siteConfigError || (/Email|密碼/.test(error.message || '') ? error.message : '網站登入服務暫時無法使用，請檢查網路或聯絡網站建立者。')));
     else setError(form, error);
   } finally {
-    connecting = false;
-    $('#setup-next-button').disabled = Boolean(siteConfigError) && travelerLogin();
-    $('#setup-verify-button').disabled = false;
-    if (travelerLogin()) $('#setup-next-button').textContent = '登入網站';
+    if (!login.signal.aborted) {form.inert=false;endLogin();}
   }
 });
 
@@ -823,28 +854,44 @@ $('#site-config-export-button').addEventListener('click', () => {
   } catch(error) { setError($('#connection-form'), error); }
 });
 
+function clearLoginSummary() {
+  for (const id of ['setup-complete-summary','verification-summary','connection-progress']) document.getElementById(id).replaceChildren();
+  connectionForm.elements.email.value='';
+  connectionForm.elements.password.value='';
+  highestSetupStep=0;
+}
+
 $('#local-mode-button').addEventListener('click', async () => {
   const form = $('#connection-form'); setError(form, '');
+  if (form.inert) return;
+  cancelLogin();
+  form.inert=true;
   try {
     const localStore = await new IndexedDbTripStore().connect();
     await activateStore(localStore, 'local');
     localStorage.setItem(STORAGE_KEYS.onboardingMode, 'local');
+    clearLoginSummary();
     form.closest('dialog').close();
     showToast(travelerLogin() ? '已切換到本機模式；登入網站後可回到雲端旅程。' : '已切換到本機模式；Firebase 設定仍保留，可之後重新登入。');
   } catch (error) { setError(form, error); }
+  finally {form.inert=false;}
 });
 
 function clearFirebaseSetupFields() {
   const form = $('#connection-form');
-  for (const name of ['firebaseConfig','firebase_apiKey','firebase_authDomain','firebase_projectId','firebase_storageBucket','firebase_messagingSenderId','firebase_appId','firebase_databaseURL','email','password']) {
+  for (const name of ['firebaseConfig','firebase_apiKey','firebase_authDomain','firebase_projectId','firebase_storageBucket','firebase_messagingSenderId','firebase_appId','firebase_databaseURL']) {
     form.elements[name].value = '';
   }
   form.elements.remember.checked = false;
+  clearLoginSummary();
   $('#firebase-config-preview').innerHTML = '<strong>設定尚未完成</strong><span>請貼上 Firebase Web config，並補上 Realtime Database URL。</span>';
 }
 
 $('#firebase-forget-button').addEventListener('click', async () => {
   const form = $('#connection-form'); setError(form, '');
+  if (form.inert) return;
+  cancelLogin();
+  form.inert=true;
   try {
     if (state.mode === 'cloud') {
       const localStore = await new IndexedDbTripStore().connect();
@@ -853,11 +900,11 @@ $('#firebase-forget-button').addEventListener('click', async () => {
     localStorage.removeItem(STORAGE_KEYS.connection);
     localStorage.setItem(STORAGE_KEYS.onboardingMode, 'local');
     clearFirebaseSetupFields();
-    highestSetupStep = 0;
     setSetupStep(0);
     updateConnectionSummary();
     showToast(travelerLogin() ? '已登出網站；雲端旅程未刪除。' : '已登出 Firebase 並清除這台裝置記住的設定；雲端旅程未刪除。');
   } catch (error) { setError(form, error); }
+  finally {form.inert=false;}
 });
 
 function downloadBackup(mode) {
@@ -955,7 +1002,7 @@ $('#import-form').addEventListener('submit', async (event) => {
 });
 $('#import-dialog').addEventListener('cancel',event=>{if(importSaving) event.preventDefault();});
 
-for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('click', (event) => { if (event.target === dialog && !importSaving && !itemSaving && !placeSaving && !rentalUi.isSaving() && !stayUi.isSaving() && !expenseUi.isSaving() && !groupUi.isSaving()) dialog.close(); });
+for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('click', (event) => { if (event.target === dialog && !connectionForm.inert && !importSaving && !itemSaving && !placeSaving && !rentalUi.isSaving() && !stayUi.isSaving() && !expenseUi.isSaving() && !groupUi.isSaving()) dialog.close(); });
 for(const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('close',()=>{if(deferredLiveRender && !document.querySelector('dialog[open]')){deferredLiveRender=false;render();}});
 
 async function start() {

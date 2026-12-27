@@ -80,4 +80,12 @@ describe('original Travel OS application shell', () => {
     expect(app).toContain("state.mode === 'cloud' ? '切換到本機模式' : '先使用本機模式'");
     expect(app).toContain('Firebase 設定仍保留');
   });
+
+  it('offers an invitation code before the first trip and handles both add-place buttons',()=>{
+    const welcome=html.split('id="welcome"')[1].split('</section>')[0];
+    expect(welcome).toContain('複製我的 UID');
+    expect(app).toContain("$('#welcome-invite').hidden=!cloud || Boolean(trip)");
+    expect(html.match(/data-new-place/g)).toHaveLength(2);
+    expect(app).toContain("document.querySelectorAll('[data-new-place]')");
+  });
 });

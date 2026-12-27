@@ -7,11 +7,13 @@ export async function saveToActiveStore(getStore,trip) {
   return trip;
 }
 
-export async function prepareStoreSwitch(currentStore, nextStore) {
+export async function prepareStoreSwitch(currentStore, nextStore, beforeCommit) {
   let trips;
   try {
     trips = await nextStore.listTrips();
     trips.sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
+    // A cancelled login must close only its own candidate, never the active store.
+    beforeCommit?.();
   } catch (error) {
     try { await nextStore.close?.(); } catch {}
     throw error;
