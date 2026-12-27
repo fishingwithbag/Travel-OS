@@ -1,5 +1,6 @@
 import { ValidationError } from '../domain/trip.js';
 import { isSharedPublicDemo } from '../config/deployment.js';
+import {googleServiceError} from './google-error.js';
 
 const TIMEOUT_MS = 20000;
 let loadedKey = '', bootstrap, failure;
@@ -68,7 +69,7 @@ export async function loadGoogleLibrary(rawKey, library) {
   if (!libraries.has(library)) {
     const pending = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(error('Google 功能載入逾時。請檢查網路後再試；手動安排仍可使用。')), TIMEOUT_MS);
-      Promise.resolve().then(() => maps.importLibrary(library)).then(resolve, () => reject(error('Google 功能無法載入。請確認對應 API 已啟用、Key 的 API 限制及可用額度，再試一次。'))).finally(() => clearTimeout(timer));
+      Promise.resolve().then(() => maps.importLibrary(library)).then(resolve, cause => reject(googleServiceError(cause,'Google 功能無法載入。請確認對應 API 已啟用、Key 的 API 限制及可用額度，再試一次。'))).finally(() => clearTimeout(timer));
     });
     libraries.set(library, pending);
     pending.catch(() => { if (libraries.get(library) === pending) libraries.delete(library); });

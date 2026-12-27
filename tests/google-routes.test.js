@@ -33,8 +33,18 @@ it('reports no routes and malformed responses without false success',async()=>{
 });
 it('sanitizes errors and bounds a hung route request',async()=>{
   compute.mockRejectedValueOnce(new Error('secret-debug-message'));
-  await expect(estimateTravel('synthetic',{title:'A'},{title:'B'})).rejects.not.toThrow('secret-debug-message');
+  const failure=await estimateTravel('synthetic',{title:'A'},{title:'B'}).catch(error=>error);
+  expect(failure.message).not.toContain('secret-debug-message');
+  expect(failure.message).toMatch(/Routes API.*手動行程未變更/);
+  expect(failure.stopBatch).toBe(true);
   compute.mockImplementation(()=>new Promise(()=>{}));
   const promise=estimateTravel('synthetic',{title:'A'},{title:'B'});const assertion=expect(promise).rejects.toThrow(/逾時/);
   await vi.advanceTimersByTimeAsync(20000);await assertion;
+});
+it('retains a documented Google denial code without leaking raw provider data and stops the batch',async()=>{
+  compute.mockRejectedValueOnce(Object.assign(new Error('sensitive-service-detail'),{code:'PERMISSION_DENIED'}));
+  const failure=await estimateTravel('synthetic',{title:'A'},{title:'B'}).catch(error=>error);
+  expect(failure.message).toContain('PERMISSION_DENIED');
+  expect(failure.message).not.toContain('sensitive-service-detail');
+  expect(failure.stopBatch).toBe(true);
 });

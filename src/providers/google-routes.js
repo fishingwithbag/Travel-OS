@@ -1,6 +1,7 @@
 import {loadGoogleLibrary} from './google-loader.js';
 import {savedPlaceId} from './maps.js';
 import {ValidationError} from '../domain/trip.js';
+import {googleServiceError} from './google-error.js';
 
 export function dailyTravelLegs(trip,date) {
   const sorted=trip.items.filter(item=>item.date===date).slice().sort((a,b)=>(a.startTime || '99:99').localeCompare(b.startTime || '99:99'));
@@ -28,6 +29,11 @@ export async function estimateTravel(key,from,to,mode='driving') {
     if(!route) throw new ValidationError('找不到可用路線，請確認地址或改用手動時間。');
     if(!Number.isFinite(route.distanceMeters)||route.distanceMeters<0||!Number.isFinite(route.durationMillis)||route.durationMillis<0) throw new ValidationError('路線資料不完整，請重新估算或使用手動時間。');
     return {distanceMeters:route.distanceMeters,minutes:Math.ceil(route.durationMillis/60000),warnings:(route.warnings || []).map(String)};
-  }catch(error){if(error instanceof ValidationError) throw error;const failure=new ValidationError('路程估算失敗或逾時。請檢查 Routes API、Key 限制、網路與額度；手動行程未變更。');failure.stopBatch=true;throw failure;}
+  }catch(error){
+    if(error instanceof ValidationError) throw error;
+    const failure=googleServiceError(error,'路程估算失敗或逾時。請檢查 Routes API、Key 限制、網路與額度；手動行程未變更。');
+    failure.stopBatch=true;
+    throw failure;
+  }
   finally{clearTimeout(timer);}
 }

@@ -52,6 +52,19 @@ it('reports widget errors and invalidates pending selections',async()=>{
   choose(place('old',()=>new Promise(resolve=>{finish=resolve;})));
   widget.dispatchEvent(new Event('gmp-error'));finish();await flush();
   expect(callbacks.onSelect).not.toHaveBeenCalled();expect(callbacks.onError).toHaveBeenCalledTimes(1);
+  expect(callbacks.onError.mock.calls[0][0].message).toMatch(/手動/);
+  expect(callbacks.onError.mock.calls[0][0].message).not.toMatch(/403|PERMISSION_DENIED/);
+});
+it('reports only allowlisted widget and detail codes while preserving manual entry',async()=>{
+  await mountPlaceSearch(host,'synthetic-key',callbacks);
+  const error=Object.assign(new Error('private URL'),{code:'PERMISSION_DENIED'});
+  widget.dispatchEvent(Object.assign(new Event('gmp-error'),{error}));
+  choose(place('denied',()=>Promise.reject(error)));await flush();
+  expect(callbacks.onError).toHaveBeenCalledTimes(2);
+  for(const [failure] of callbacks.onError.mock.calls) {
+    expect(failure.message).toMatch(/PERMISSION_DENIED/);
+    expect(failure.message).not.toContain('private URL');
+  }
 });
 it('bounds details requests and suppresses unsafe service error text',async()=>{
   await mountPlaceSearch(host,'synthetic-key',callbacks);choose(place('slow',()=>new Promise(()=>{})));
