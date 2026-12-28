@@ -4,6 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { isSharedPublicDemo, shouldOpenCloudOnboarding } from '../src/config/deployment.js';
 
 describe('shared demo guard', () => {
+  it('excludes operator profiles from the official Pages build and checks the artifact', () => {
+    const workflow=fs.readFileSync(new URL('../.github/workflows/pages.yml',import.meta.url),'utf8');
+    expect(workflow).toContain("github.repository != 'fishingwithbag/Travel-OS' && secrets.TRAVEL_OS_SITE_CONFIG || ''");
+    expect(workflow).toContain("if: github.repository == 'fishingwithbag/Travel-OS'");
+    const guard=workflow.indexOf('test ! -e dist/site-config.json');
+    expect(guard).toBeGreaterThan(workflow.indexOf('npm run check'));
+    expect(guard).toBeLessThan(workflow.indexOf('actions/upload-pages-artifact'));
+  });
+
   it('locks the official shared GitHub Pages host', () => {
     expect(isSharedPublicDemo('fishingwithbag.github.io', '/Travel-OS/')).toBe(true);
     expect(isSharedPublicDemo('FISHINGWITHBAG.GITHUB.IO', '/Travel-OS/index.html')).toBe(true);

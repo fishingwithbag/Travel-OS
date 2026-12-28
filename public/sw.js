@@ -16,7 +16,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('./')));
+    // Older releases shared a cache across sites. Only fall back to this build.
+    event.respondWith(fetch(event.request).catch(() => caches.match('./', { cacheName: CACHE })));
     return;
   }
   if (!CACHEABLE_DESTINATIONS.has(event.request.destination)) return;
@@ -27,5 +28,5 @@ self.addEventListener('fetch', (event) => {
       event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {}));
     }
     return response;
-  }).catch(() => caches.match(event.request)));
+  }).catch(() => caches.match(event.request, { cacheName: CACHE })));
 });

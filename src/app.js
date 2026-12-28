@@ -428,7 +428,7 @@ function render() {
   $('#group-recovery-status').textContent=recovered.length && legacy ? '請先由擁有者完成上方的備份與升級確認；遺失群組將列在升級預覽中。' : recovered.length && !canEditTrip() ? '目前為唯讀權限，請聯絡旅程擁有者或編輯者確認修復。' : '';
   renderMembers();
   const startHint = $('#local-start-button .qa-btn__sub');
-  if (startHint) startHint.textContent = state.mode === 'cloud' ? '儲存至目前的雲端帳號' : '先用本機模式';
+  if (startHint) startHint.textContent = state.mode === 'cloud' ? '儲存至目前的雲端帳號' : sharedPublicDemo ? '免登入，儲存在此瀏覽器' : '先用本機模式';
   $('#welcome').hidden = Boolean(trip);
   $('#workspace').hidden = !trip;
   travelEstimates.render();
@@ -1028,7 +1028,8 @@ async function start() {
     for (const field of $('#external-service-fields').querySelectorAll('input, textarea')) field.disabled = true;
     $('#connection-summary').innerHTML = '<strong>公開體驗站 · 教學模式</strong><span>可完整閱讀設定指南；Firebase config 與帳密輸入已停用</span>';
     $('#cloud-setup-button').hidden = true;
-    $('#local-start-button').textContent = '建立第一趟旅程';
+    $('#welcome .dashboard-heading__date').textContent = 'TRAVEL OS · PUBLIC BETA';
+    $('#welcome-description').textContent = '這裡是公開體驗站。旅程只存在目前的瀏覽器，換裝置前請匯出完整備份。想和旅伴一起編輯，可從「使用說明」了解如何自架網站。';
   }
   const remembered = localStorage.getItem(STORAGE_KEYS.connection);
   if (remembered && !siteConfig && !siteConfigError) {

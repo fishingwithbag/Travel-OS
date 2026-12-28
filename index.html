@@ -4,7 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#596070" />
-    <meta name="description" content="Travel OS — 將行程、航班、住宿與費用整理在自己的旅遊工作台。" />
+    <meta name="description" content="用 Travel OS 規劃每天的行程，記下主備停車場、航班和住宿，分幣別記帳。免登入體驗，也可自行架站與旅伴共編。" />
+    <meta property="og:title" content="Travel OS｜開源旅遊規劃工具" />
+    <meta property="og:description" content="下一站去哪、車停哪、客滿改停哪？把行程、分組停車和旅費放在一起。免登入即可試排。" />
+    <meta property="og:type" content="website" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Travel OS</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23243e35%22/><path d=%22M18 38c9-15 20-19 29-11-8 0-13 5-15 15%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%225%22 stroke-linecap=%22round%22/></svg>" />
@@ -296,11 +299,11 @@
               <div class="setup-card"><strong>你現在開啟的網站</strong><code id="current-site-url"></code><strong id="official-demo-url-warning" class="demo-url-warning" hidden>⚠ 您目前開啟的是官方 Demo 教學網址，請勿在此設定 Firebase、Google API Key 或登入帳密。請先建立自己的 Travel OS 網站，再進行正式設定。</strong><span>如果這是你自己的 GitHub Pages 或自訂網域，就可以繼續。</span></div>
               <ol class="setup-steps detailed">
                 <li><strong>還沒有 GitHub 帳號？</strong>先依 GitHub 官方說明註冊，完成電子郵件驗證，再登入 GitHub；已有帳號就直接登入。然後開啟 Travel OS repository。</li>
-                <li>點 <strong>Use this template</strong> → <strong>Create a new repository</strong>。如要測試尚未合併的候選版，請勾選 <strong>Include all branches</strong>，建立後選用 <code>feature/release-readiness</code> 分支。</li>
+                <li>點 <strong>Use this template</strong> → <strong>Create a new repository</strong>。保留預設的 <code>main</code> 分支即可。</li>
                 <li><strong>Owner</strong> 選你的帳號；Repository name 建議填 <code>Travel-OS</code>；GitHub Free 請選 <strong>Public</strong>。</li>
                 <li>建立後進入你的 repository → <strong>Settings</strong> → 左側 <strong>Pages</strong>。</li>
                 <li>在 <strong>Build and deployment</strong> 的 <strong>Source</strong> 選 <strong>GitHub Actions</strong>。</li>
-                <li>到 <strong>Actions → Deploy GitHub Pages → Run workflow</strong>，選擇要部署的版本（正式版合併後選 <code>main</code>，測試候選版選 <code>feature/release-readiness</code>）。若先前尚未開啟 Pages，請在此重新執行。成功後回到 <strong>Settings → Pages</strong> 點 <strong>Visit site</strong>。</li>
+                <li>到 <strong>Actions → Deploy GitHub Pages → Run workflow</strong>，選擇 <code>main</code>。若先前尚未開啟 Pages，請在此重新執行。成功後回到 <strong>Settings → Pages</strong> 點 <strong>Visit site</strong>。</li>
               </ol>
               <div class="setup-links"><a href="https://docs.github.com/en/account-and-profile/how-tos/account-management/creating-an-account-on-github" target="_blank" rel="noopener noreferrer">GitHub 官方註冊說明</a><a href="https://github.com/fishingwithbag/Travel-OS/generate" target="_blank" rel="noopener noreferrer">建立自己的 Travel OS repository</a><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub 官方 Pages 說明</a></div>
               <label class="check-row"><input name="siteReady" type="checkbox" /> 我已經能在自己的網址正常開啟 Travel OS。</label>
@@ -339,6 +342,7 @@
             <section class="setup-panel" data-setup-step="2" hidden>
               <p class="eyebrow">STEP 3 · GOOGLE MAPS</p>
               <h3>設定 Google 搜尋與交通估算</h3>
+              <p>這一步可略過。部分 GitHub Pages 網站的搜尋與估算請求曾遭 Google 拒絕。你仍可手動填入地點與交通時間，並使用 Google Maps 外部導航。</p>
               <p><strong>基本導航：</strong>景點、停車場及開車／步行路線透過 Google Maps 外部連結開啟。不需建立 API 金鑰、不需 Google Cloud、不需連結計費帳戶，直接下一步即可。</p>
               <div class="warning-card"><strong>由網站建立者管理 Google 服務</strong><span>可沿用建立者已設定好的 Blaze／免費試用專案，或由建立者選擇另一個 Google Cloud 專案。旅伴不需要各自建立專案或計費帳戶。免費試用有期限，免費額度與計費條件請由建立者依官方文件確認。</span><a href="https://firebase.google.com/docs/projects/billing/firebase-pricing-plans" target="_blank" rel="noopener noreferrer">Firebase 方案與帳單連結說明</a><a href="https://docs.cloud.google.com/free/docs/free-cloud-features" target="_blank" rel="noopener noreferrer">Google Cloud 免費試用到期說明</a></div>
               <ol class="setup-steps detailed">

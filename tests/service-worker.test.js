@@ -23,6 +23,23 @@ function worker(fetchResponse, open) {
 }
 
 describe('offline asset caching', () => {
+  it.each(['navigate','script'])('ignores legacy and sibling caches for offline %s requests',async mode=>{
+    const scope='https://example.test/Travel-OS/';
+    const current='travel-os-shell:'+scope+':BUILD_VERSION';
+    const stores=new Map([['travel-os-shell-v2','legacy'],['travel-os-shell:https://example.test/Other/:old','sibling'],[current,'current']]);
+    let fetchHandler,response;
+    const match=vi.fn(async (_,options)=>options?.cacheName ? stores.get(options.cacheName) : stores.values().next().value);
+    vm.runInNewContext(source,{
+      self:{registration:{scope},addEventListener:(name,fn)=>{if(name==='fetch')fetchHandler=fn;}},
+      location:{origin:'https://example.test'},URL,caches:{match},
+      fetch:async()=>{throw new Error('offline');},
+    });
+    const request={method:'GET',url:scope+(mode==='navigate'?'?view=more':'assets/app.js'),mode:mode==='navigate'?'navigate':'cors',destination:mode==='navigate'?'document':'script'};
+    fetchHandler({request,respondWith:p=>{response=p;}});
+    await expect(response).resolves.toBe('current');
+    expect(match).toHaveBeenCalledWith(mode==='navigate'?'./':request,{cacheName:current});
+  });
+
   it('cleans only old caches belonging to the same deployment scope', async () => {
     let activate;
     const own='travel-os-shell:https://example.test/Travel-OS/:';
