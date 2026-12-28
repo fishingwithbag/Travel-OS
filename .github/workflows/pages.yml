@@ -29,6 +29,11 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run check
+        env:
+          TRAVEL_OS_SITE_CONFIG: ${{ github.repository != 'fishingwithbag/Travel-OS' && secrets.TRAVEL_OS_SITE_CONFIG || '' }}
+      - name: Verify the public demo contains no operator profile
+        if: github.repository == 'fishingwithbag/Travel-OS'
+        run: test ! -e dist/site-config.json
       - run: npm audit --audit-level=high
       - run: npm run test:rules
       - uses: actions/configure-pages@v5
