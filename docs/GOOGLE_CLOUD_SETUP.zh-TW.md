@@ -1,6 +1,6 @@
 # Google Maps 導航與站內功能
 
-> **Public Beta 已知問題**　站內搜尋及估算是選配。在獨立 GitHub Pages 驗收站，搜尋曾遭拒，路程估算回傳 HTTP 403 與 `ACCESS_DENIED`。Google 未指出具體原因。設定精靈可略過這一步，保留手動地點、交通時間及外部導航。請勿為排錯放寬整個網域的金鑰限制。
+> **v1.0.0 已知問題**　站內搜尋及估算是選配。在獨立 GitHub Pages 驗收站，搜尋曾遭拒，路程估算回傳 HTTP 403 與 `ACCESS_DENIED`。Google 未指出具體原因。設定精靈可略過這一步，保留手動地點、交通時間及外部導航。請勿為排錯放寬整個網域的金鑰限制。
 
 Travel OS 的基本導航透過 [Google Maps URL](https://developers.google.com/maps/documentation/urls/get-started) 開啟外部地圖網站。輸入景點名稱、地址或 Google Maps 分享連結後，可以從「下一個安排」或每日時間軸開啟目的地與停車場；這部分不需要 Google Cloud project、Billing 或 API Key。
 

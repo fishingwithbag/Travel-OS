@@ -1028,7 +1028,6 @@ async function start() {
     for (const field of $('#external-service-fields').querySelectorAll('input, textarea')) field.disabled = true;
     $('#connection-summary').innerHTML = '<strong>公開體驗站 · 教學模式</strong><span>可完整閱讀設定指南；Firebase config 與帳密輸入已停用</span>';
     $('#cloud-setup-button').hidden = true;
-    $('#welcome .dashboard-heading__date').textContent = 'TRAVEL OS · PUBLIC BETA';
     $('#welcome-description').textContent = '這裡是公開體驗站。旅程只存在目前的瀏覽器，換裝置前請匯出完整備份。想和旅伴一起編輯，可從「使用說明」了解如何自架網站。';
   }
   const remembered = localStorage.getItem(STORAGE_KEYS.connection);

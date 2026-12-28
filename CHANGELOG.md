@@ -1,6 +1,17 @@
 # Changelog
 
-本專案遵循語意化版本概念；beta 期間可能調整資料結構，變更會記錄於此。
+本專案採用語意化版本。各版本的使用方式、資料格式變更與升級步驟記錄於此。
+
+## [1.0.0](https://github.com/fishingwithbag/Travel-OS/releases/tag/v1.0.0) · 正式開源首發版 · 2026-12-28
+
+Travel OS 首個正式版採用 [MIT 授權](LICENSE)。[打開體驗站](https://fishingwithbag.github.io/Travel-OS/)即可試排一天，免登入也能使用。
+
+- **自駕與行程**　從每日行程開啟景點、主要或備用停車場的導航。多台車可分組安排租車和停車，也可管理跨時區航班、住宿、收藏景點與分幣別支出。
+- **保存與共編**　體驗站的資料只存在目前瀏覽器，請在換裝置前匯出完整備份。要與旅伴共編，可[自架網站](docs/SELF_HOSTING.zh-TW.md)並連接自己的 Firebase，按旅程授予編輯或檢視權限。
+- **從測試版升級**　v1.0.0 沿用 v0.1.0-beta.3 的功能、資料格式和 Firebase Rules，更新網站版本標示與文件，新增版本一致性測試。更早的雲端儲存格式需先備份，再依[升級指南](docs/STORAGE_MIGRATION.zh-TW.md)更新網站和 Rules。
+- **選配服務**　部分 Pages 部署的 Google 地點搜尋和路程估算曾遭拒。可手填地點與交通時間，照常開啟 Google Maps 外部導航。詳見[已知問題](docs/GOOGLE_CLOUD_SETUP.zh-TW.md)。
+
+[與上一版比較](https://github.com/fishingwithbag/Travel-OS/compare/v0.1.0-beta.3...v1.0.0) · [驗收範圍](docs/RELEASE_ACCEPTANCE.zh-TW.md)
 
 ## 0.1.0-beta.3 · Public Beta · 2026-12-28
 

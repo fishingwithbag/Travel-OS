@@ -9,6 +9,16 @@ const originalUi = fs.readFileSync(`${root}src/original-ui.css`, 'utf8');
 const app = fs.readFileSync(`${root}src/app.js`, 'utf8');
 
 describe('original Travel OS application shell', () => {
+  it('keeps the welcome screen and shared page title aligned with the package version', () => {
+    const { version } = JSON.parse(fs.readFileSync(`${root}package.json`, 'utf8'));
+    const lock = JSON.parse(fs.readFileSync(`${root}package-lock.json`, 'utf8'));
+    expect(lock.version).toBe(version);
+    expect(lock.packages[''].version).toBe(version);
+    expect(html).toContain(`<title>Travel OS v${version}｜`);
+    expect(html).toContain(`property="og:title" content="Travel OS v${version}｜`);
+    expect(html).toContain(`TRAVEL OS · v${version}</p>`);
+  });
+
   it('keeps the four original navigation destinations and responsive desktop rail', () => {
     for (const view of ['dashboard','itinerary','places','more']) {
       expect(html).toContain(`data-view-target="${view}"`);

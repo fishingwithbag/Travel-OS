@@ -1,6 +1,6 @@
 # Google 瀏覽器功能整合與驗證
 
-2026-12-27 更新。[本機實測](VERIFICATION_GOOGLE_2026-11-06.zh-TW.md)已完成真實搜尋與估算。[獨立 Pages 驗收站](VERIFICATION_2026-12-27.zh-TW.md)的搜尋與估算仍遭拒絕。操作和安全回報方式見[設定指南](GOOGLE_CLOUD_SETUP.zh-TW.md)。
+v1.0.0 將站內搜尋與路程估算列為選配。[本機實測](VERIFICATION_GOOGLE_2026-11-06.zh-TW.md)已完成真實搜尋與估算。[獨立 Pages 驗收站](VERIFICATION_2026-12-27.zh-TW.md)的搜尋與估算曾遭拒絕。可改用手動輸入與外部導航，操作和安全回報方式見[設定指南](GOOGLE_CLOUD_SETUP.zh-TW.md)。
 
 ## 使用流程
 
