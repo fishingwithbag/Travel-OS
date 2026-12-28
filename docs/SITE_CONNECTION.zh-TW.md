@@ -7,7 +7,7 @@
 1. 依[自行部署指南](SELF_HOSTING.zh-TW.md)部署自己的網站，完成六步設定精靈並通過登入與本人範圍讀寫驗證。
 2. 在完成畫面按「匯出網站連線設定」，下載 `site-config.json`。若有使用 Google 搜尋／估算，先確認已套用正確且限制網站及 API 的 Browser Key，再匯出。
 3. 在自己的 GitHub repository 開啟 **Settings → Secrets and variables → Actions → New repository secret**。名稱填 `TRAVEL_OS_SITE_CONFIG`，內容貼上下載檔案的完整 JSON，再儲存。參考 [GitHub 官方說明](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)。
-4. 到 **Actions → Deploy GitHub Pages → Run workflow**，選擇首次部署的同一分支（目前候選版為 `feature/release-readiness`），等待部署成功。建置會驗證設定並將允許的欄位放入網站部署產物，不會寫入 Git 原始碼或 commit。
+4. 到 **Actions → Deploy GitHub Pages → Run workflow**，選擇 `main` 分支，等待部署成功。建置會驗證設定並將允許的欄位放入網站部署產物，不會寫入 Git 原始碼或 commit。
 5. 用乾淨瀏覽器開啟網站的一般網址，應直接看到「登入 Travel OS」，只有網站 Email 與密碼。若仍顯示六步精靈，確認網址沒有 `?setup=operator`，再核對 secret 名稱、最近成功部署的分支，以及建置紀錄是否顯示 `Validated operator-provided website connection settings.`。旅伴無須自行補貼設定。
 6. 建立者在同一 Firebase 專案的 Authentication 準備旅伴登入帳號。旅伴登入後私下提供 UID，由旅程 owner 依[共用旅程指南](COLLABORATION.zh-TW.md)授予 editor／viewer 權限。
 

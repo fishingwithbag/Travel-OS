@@ -7,21 +7,21 @@
 ## GitHub Pages
 
 > [!IMPORTANT]
-> 截至 2026-12-27，[PR #3](https://github.com/fishingwithbag/Travel-OS/pull/3) 尚未合併。預設的 `main` 缺少候選版功能，也未通過依賴稽核。想使用正式版請等發布公告。若要參與候選版驗收，以下兩次部署都選 `feature/release-readiness`，包含首次架站和稍後發布網站連線設定。
+> Public Beta 首次部署與後續發布網站連線設定都使用 `main`。已經有雲端旅程的建立者，請先讀[備份與升級指南](STORAGE_MIGRATION.zh-TW.md)。
 
 1. 如果還沒有 GitHub 帳號，先依[GitHub 官方註冊說明](https://docs.github.com/en/account-and-profile/how-tos/account-management/creating-an-account-on-github)建立帳號並驗證電子郵件；未驗證信箱無法建立 repository。然後登入 GitHub，開啟 [Travel OS repository](https://github.com/fishingwithbag/Travel-OS)。
 2. 在 repository 頁面按 **Use this template** → **Create a new repository**。
 3. **Owner** 選你的 GitHub 帳號。
 4. **Repository name** 輸入 `你想為此旅遊網頁命名的名稱`。若使用 GitHub Free，請選 **Public**。
-5. 勾選 **Include all branches**，再按 **Create repository**。確認新 repository 的分支清單有 `feature/release-readiness`。
+5. 保留預設的 `main` 分支即可，按 **Create repository**。
 6. 進入剛建立的 repository，點上方 **Settings**。
-7. 左側選單找到 **Pages**。本次[驗收範例](VERIFICATION_DEPLOYMENT_2026-11-06.zh-TW.md)在新副本的 **General → Default branch** 選用 `feature/release-readiness`，部署時仍要自行選取正確分支。
+7. 在左側選單開啟 **Pages**。
 8. 在 **Build and deployment** 的 **Source** 選 **GitHub Actions**。
-9. 回 repository 上方 **Actions → Deploy GitHub Pages → Run workflow**，選 `feature/release-readiness` 並執行。確認這個分支的建置與部署都顯示成功。若建立副本時自動執行的 `main` 失敗，請核對分支，勿跳過安全稽核。
+9. 回 repository 上方 **Actions → Deploy GitHub Pages → Run workflow**，選 `main` 並執行。確認建置與部署都顯示成功。
 10. 再回 **Settings → Pages**，點 **Visit site**。
 11. 你的網址通常會是 `https://你的帳號.github.io/旅遊網頁命名的名稱/`。請確認設定精靈顯示的是你自己的網址。
 
-這份副本使用你的 GitHub 帳號、網域與 Actions。依[部署流程](../.github/workflows/pages.yml)，推送到 `main` 會自動觸發部署。使用候選分支期間，更新後請手動執行該分支的 workflow，並核對最後一次成功部署的分支與提交。
+這份副本使用你的 GitHub 帳號、網域與 Actions。依[部署流程](../.github/workflows/pages.yml)，推送到 `main` 會自動觸發部署。每次更新後請核對最後一次成功部署的分支與提交。
 
 ## 第一次啟動：先完成雲端同步設定
 
@@ -29,7 +29,7 @@
 
 1. **網站**　確認目前網址是自己的 GitHub Pages 或自訂網域，勾選「我已經能在自己的網址正常開啟 Travel OS」。
 2. **Firebase**　依[設定指南](FIREBASE_SETUP.zh-TW.md)準備 Web App、Email／密碼登入、使用者帳號、Realtime Database 與 Travel OS Rules。可沿用已有專案。分別貼上 Web `firebaseConfig` 與 Realtime Database「資料」頁籤的 URL，核對預覽。
-3. **Google 地圖**　只使用外部導航可直接按「下一步」。站內搜尋與交通估算需依[Google 功能指南](GOOGLE_CLOUD_SETUP.zh-TW.md)套用受限 Browser Key，可沿用建立者已設定服務的專案。
+3. **Google 地圖**　可按「下一步」略過。部分 Pages 部署的站內搜尋和估算請求曾遭拒絕，手填地點、交通時間及外部導航仍可用。需要選配功能時，請依[Google 功能指南](GOOGLE_CLOUD_SETUP.zh-TW.md)設定受限金鑰並實測。
 4. **登入**　輸入第 2 步在 Firebase Authentication 建立的 Email 與密碼。
 5. **驗證**　核對專案、資料庫與帳號，按「開始驗證」。網站會測試登入、本人 UID 範圍內的讀寫與刪除，以及目前儲存格式所需的 Rules。Google 服務需另行實測。
 6. **完成**　看到「雲端同步已啟用」後，按「匯出網站連線設定」，依[網站連線發布指南](SITE_CONNECTION.zh-TW.md)設定 Actions secret 並重新部署。

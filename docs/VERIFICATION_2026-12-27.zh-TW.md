@@ -1,18 +1,20 @@
 # 2026-12-27 至 12-28 發布候選版驗收
 
-**暫緩正式發布。** 依賴稽核已恢復。獨立 Pages 驗收站的 Google 搜尋和估算仍遭拒絕。下表依[驗收清單](RELEASE_ACCEPTANCE.zh-TW.md)分成九組，分開記錄真實雲端、本機與模擬器的證據。
+> 這份紀錄保留合併前的測試結果。12 月 28 日的 [Public Beta 驗收範圍](RELEASE_ACCEPTANCE.zh-TW.md)已將 Google 站內搜尋及估算列為選配已知問題，兩者不阻擋開源發布。
+
+下表分開記錄真實雲端、本機與模擬器的證據。
 
 | 順序 | 本輪結果 | 完成條件與缺口 |
 |---|---|---|
 | 1　依賴稽核 | **候選版通過** | 三個套件更新後，稽核為 0，來源 CI 與驗收站部署均通過。合併前的 main 仍是舊版。 |
-| 2　Google 搜尋與估算 | **阻擋發布** | A13、A14 在 Pages 仍遭拒。已確認 Routes 回應為 `ACCESS_DENIED`，尚待定位拒絕條件、修正並驗證地點選取、開車及步行。 |
+| 2　Google 搜尋與估算 | 選配已知問題 | A13、A14 在 Pages 仍遭拒。已確認 Routes 回應為 `ACCESS_DENIED`，尚待定位拒絕條件、修正並驗證地點選取、開車及步行。 |
 | 3　新手部署與旅程 | 部分通過 | A01–A06、A08、A16 已有建立者部署、旅伴登入及本機跨年旅程證據。仍需依更新後的公開指南從乾淨環境走完正式候選版。 |
 | 4　群組移轉與復原 | 本機及 Emulator 通過 | A06、A07、A10–A12 仍需實際雲端合成旅程移轉及重登核對。 |
 | 5　多人協作 | 部分通過 | A07、A10–A12、A15、A18 仍需兩台裝置同時編輯、撤權並核對舊表單和草稿。 |
 | 6　雙專案隔離 | Emulator 通過 | A09、A17 尚需以兩個實際 Firebase 專案登入、切換並確認收藏與快取隔離。 |
 | 7　裝置與離線 | 本機兩路徑通過 | 仍需實體手機、正式站更新與整機離線後操作及恢復連線。 |
-| 8　文件與公開內容 | 候選版已複核 | 已修正指南與雙語 PR 說明。正式版合併前需切回 main 的操作指引，再掃描最終版本。 |
-| 9　合併與發行 | 等待前置驗收 | [PR #3](https://github.com/fishingwithbag/Travel-OS/pull/3) 維持草稿。尚未合併 main、發行標籤或更新正式站。 |
+| 8　文件與公開內容 | 公開測試版已複核 | 公開指南已採用 `main`，列出自架站升級與 Google 選配限制。 |
+| 9　合併與發行 | Public Beta | 以 [PR #3](https://github.com/fishingwithbag/Travel-OS/pull/3) 和 [Pages 部署紀錄](https://github.com/fishingwithbag/Travel-OS/actions/workflows/pages.yml)為準。 |
 
 ## 版本與可重現檢查
 
@@ -66,4 +68,4 @@ Chrome 顯示 [`strict-origin-when-cross-origin`](https://developer.mozilla.org/
 
 檢查 MIT 授權、README 插圖、第三方聲明及鎖定檔 186 筆套件授權。針對 Google Key、GitHub token、私鑰、指定個人信箱及本機家目錄格式，掃描可達 Git 文字差異、通用建置及驗收站公開靜態資源。兩種路徑與驗收站各查 10 個檔案，均回應 200，指定模式無命中。使用 Git 中的 LF 換行建置，驗收站上述 10 個檔案的 SHA-256 均與本機建置一致。掃描排除營運者的網站連線設定，未涵蓋所有敏感資料型態。現行公開文件已移除測試專案 ID，歷史提交維持原樣。
 
-[PR #2](https://github.com/fishingwithbag/Travel-OS/pull/2) 的 `f27d238` 已在 #3 歷史內。合併前再次確認兩個分支是否有新增提交。驗收完成後依序整理重疊 PR、核對 main 範本與正式 Pages、確認規則版本、以乾淨瀏覽器重測，最後檢查待標記版本與發行內容。
+[PR #2](https://github.com/fishingwithbag/Travel-OS/pull/2) 的 `f27d238` 已在 #3 歷史內，無須重複套用。正式站更新後需檢查公開版本、快取和本機資料讀回。
