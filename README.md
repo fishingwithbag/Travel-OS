@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/fishingwithbag/Travel-OS/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/fishingwithbag/Travel-OS/actions/workflows/ci.yml/badge.svg" /></a>
   <a href="https://github.com/fishingwithbag/Travel-OS/actions/workflows/pages.yml"><img alt="GitHub Pages" src="https://github.com/fishingwithbag/Travel-OS/actions/workflows/pages.yml/badge.svg" /></a>
-  <a href="https://github.com/fishingwithbag/Travel-OS/releases"><img alt="Release" src="https://img.shields.io/github/v/release/fishingwithbag/Travel-OS?include_prereleases&sort=semver&style=flat-square&color=315d4c" /></a>
+  <a href="https://github.com/fishingwithbag/Travel-OS/releases/latest"><img alt="最新正式版" src="https://img.shields.io/github/v/release/fishingwithbag/Travel-OS?style=flat-square&amp;color=315d4c" /></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-cb8f5d?style=flat-square" /></a>
 </p>
 
@@ -27,7 +27,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Public Beta · 0.1.0-beta.3**　[免登入試排一趟旅行](https://fishingwithbag.github.io/Travel-OS/)。按「建立第一趟旅程」，排一個景點，再填主要和備用停車場。體驗站只把資料存在當前瀏覽器，換裝置或清除資料前請匯出完整備份。體驗站不接受 Firebase 設定、Google 金鑰或登入帳密。
+> **[Travel OS v1.0.0 · 正式開源首發版](https://github.com/fishingwithbag/Travel-OS/releases/tag/v1.0.0)**　[免登入試排一趟旅行](https://fishingwithbag.github.io/Travel-OS/)。按「建立第一趟旅程」，排一個景點，再填主要和備用停車場。體驗站只把資料存在當前瀏覽器，換裝置或清除資料前請匯出完整備份。體驗站不接受 Firebase 設定、Google 金鑰或登入帳密。
 >
 > **自架版已知問題**　Google 站內地點搜尋及路程估算為選配，部分 GitHub Pages 部署可能遭拒。可以略過這一步，手動輸入地點與交通時間，並使用 Google Maps 外部導航。[查看限制及排錯方式](docs/GOOGLE_CLOUD_SETUP.zh-TW.md#驗證與排錯)
 
@@ -149,9 +149,9 @@ Realtime Database Rules 使用資料型別層級的 `$field` 白名單集中驗�
 
 ## 目前狀態
 
-公開測試版提供本機體驗與自架雲端協作。獨立 Pages 驗收站已完成建立者部署、旅伴登入，以及[雲端還原後重新登入讀回](docs/VERIFICATION_CLOUD_READBACK_2026-11-09.zh-TW.md)。同一 Firebase 專案的[三角色權限測試](docs/VERIFICATION_AUTHORIZATION_2026-11-06.zh-TW.md)包含 13 次越權拒絕。
+v1.0.0 提供本機體驗與自架雲端協作。獨立 Pages 驗收站已完成建立者部署、旅伴登入，以及[雲端還原後重新登入讀回](docs/VERIFICATION_CLOUD_READBACK_2026-11-09.zh-TW.md)。同一 Firebase 專案的[三角色權限測試](docs/VERIFICATION_AUTHORIZATION_2026-11-06.zh-TW.md)包含 13 次越權拒絕。
 
-既有自架站請先匯出完整備份，同步更新網站和資料庫規則，再依[舊旅程升級指南](docs/STORAGE_MIGRATION.zh-TW.md)逐趟確認。本機旅程不需遷移。實體手機斷網、跨裝置同時編輯與兩個真實 Firebase 專案切換仍待補驗。詳見[驗收範圍](docs/RELEASE_ACCEPTANCE.zh-TW.md)。
+從 v0.1.0-beta.3 升級無須轉換資料或重新設定服務。仍在使用舊版雲端儲存格式的自架站，請先匯出完整備份，同步更新網站和資料庫規則，再依[舊旅程升級指南](docs/STORAGE_MIGRATION.zh-TW.md)逐趟確認。實體手機斷網、跨裝置同時編輯、雲端群組移轉與兩個真實 Firebase 專案切換仍待補驗。詳見[驗收範圍](docs/RELEASE_ACCEPTANCE.zh-TW.md)。
 
 查看[版本紀錄](CHANGELOG.md)與 [Releases](https://github.com/fishingwithbag/Travel-OS/releases)了解每次更新。
 

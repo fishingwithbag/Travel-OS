@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-安全修正目前提供給最新 beta 與 `main` 分支。
+安全修正以[最新正式版](https://github.com/fishingwithbag/Travel-OS/releases/latest)與 `main` 分支為主。使用早期測試版的自架站，請先備份，再依[升級指南](docs/STORAGE_MIGRATION.zh-TW.md)檢查網站與資料庫規則。
 
 ## 回報漏洞
 

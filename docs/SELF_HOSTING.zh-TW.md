@@ -7,7 +7,7 @@
 ## GitHub Pages
 
 > [!IMPORTANT]
-> Public Beta 首次部署與後續發布網站連線設定都使用 `main`。已經有雲端旅程的建立者，請先讀[備份與升級指南](STORAGE_MIGRATION.zh-TW.md)。
+> 首次部署與後續發布網站連線設定都使用 `main`。[v1.0.0 正式版](https://github.com/fishingwithbag/Travel-OS/releases/tag/v1.0.0) 與 v0.1.0-beta.3 的資料格式及 Rules 相同。已有雲端旅程的建立者，請先讀[備份與升級指南](STORAGE_MIGRATION.zh-TW.md)。
 
 1. 如果還沒有 GitHub 帳號，先依[GitHub 官方註冊說明](https://docs.github.com/en/account-and-profile/how-tos/account-management/creating-an-account-on-github)建立帳號並驗證電子郵件；未驗證信箱無法建立 repository。然後登入 GitHub，開啟 [Travel OS repository](https://github.com/fishingwithbag/Travel-OS)。
 2. 在 repository 頁面按 **Use this template** → **Create a new repository**。
